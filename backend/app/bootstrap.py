@@ -18,8 +18,11 @@ def ensure_warehouse() -> None:
     url = os.environ.get("WORLDLENS_WAREHOUSE_URL", "").strip()
     if not url:
         return
-    data_dir = Path(os.environ.get("WORLDLENS_DATA_DIR", "data")).expanduser().resolve()
-    dest = data_dir / "warehouse" / "worldlens.duckdb"
+    # Use the exact warehouse path the API will look for (settings-aware),
+    # so a default local layout and a WORLDLENS_DATA_DIR override both work.
+    from app.config import load_settings
+
+    dest = load_settings().warehouse_path
     if dest.is_file() and dest.stat().st_size > 0:
         return
     dest.parent.mkdir(parents=True, exist_ok=True)
