@@ -1,6 +1,6 @@
 """Free-tier bootstrap: if WORLDLENS_WAREHOUSE_URL is set and the local
 warehouse file is missing (fresh Render free instance), download it from
-Cloudflare R2 (public bucket object) into WORLDLENS_DATA_DIR. Idempotent and
+object storage (Backblaze B2 / R2 public object or presigned URL) into WORLDLENS_DATA_DIR. Idempotent and
 best-effort: failures are logged, never fatal -- the API itself will then 503
 with a clear message if the file is truly absent.
 """
@@ -26,7 +26,7 @@ def ensure_warehouse() -> None:
     tmp = dest.with_suffix(".duckdb.part")
     try:
         print(f"[bootstrap] downloading warehouse from {url} ...", flush=True)
-        req = urllib.request.Request(url, headers={"User-Agent": "worldlens-bootstrap"})
+        req = urllib.request.Request(url, headers={"User-Agent": "worldlens-bootstrap"})  # presigned S3/B2 URLs work as-is
         with urllib.request.urlopen(req, timeout=300) as resp, open(tmp, "wb") as out:
             shutil.copyfileobj(resp, out, length=1024 * 1024)
         tmp.replace(dest)

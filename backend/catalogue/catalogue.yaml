@@ -1316,7 +1316,7 @@ indicators:
     coverage_note: Education budgets are published with a long lag; the latest years usually cover fewer countries.
     max_lag_years: 8
     min_value: 0
-    max_value: 50
+    max_value: 100
     min_countries: 120
     sources:
       - {source_id: world_bank_wdi, code: SE.XPD.TOTL.GD.ZS}

@@ -86,7 +86,7 @@ And because trust matters, every number keeps its source and license attached. G
 | 🛡️ Keep data honest | Catalogue declares units and valid bounds; validation must pass (0 failures) on every sync |
 | 📚 Be reusable by everyone | Free REST API + CSV/JSON/XLSX/Parquet downloads, always with license |
 | ⚡ Feel instant, even on phones | Deferred charts, gzip + immutable caching, 110 m map geometry, ref-based pan/zoom |
-| 🆓 Cost nothing to run | Free-tier deployment: Cloudflare Pages + Render + R2 (see [DEPLOY.md](DEPLOY.md)) |
+| 🆓 Cost nothing to run | Free-tier deployment: Cloudflare Pages + Render + Backblaze B2 (see [DEPLOY.md](DEPLOY.md)) |
 
 **Non-goals:** forecasting, causal claims, or replacing official statistics. WorldLens *presents* open data clearly; the sources remain the World Bank and Our World in Data.
 
@@ -155,7 +155,7 @@ Every indicator declares its **unit, valid range and coverage** in [`backend/cat
 | Warehouse | **DuckDB** (embedded, read-only at runtime) | 876k observations in one 91 MB file; zero-ops analytics SQL |
 | Pipeline | **httpx** fetchers + validation | World Bank WDI API + OWID Grapher CSVs, bounds/coverage checks |
 | Catalogue | **YAML** (`catalogue.yaml`) | Human-readable contract: indicator id → upstream code, unit, bounds |
-| Deploy | **Cloudflare Pages + Render + R2** (free tier) | See [DEPLOY.md](DEPLOY.md); Docker image also included |
+| Deploy | **Cloudflare Pages + Render + Backblaze B2** (free tier) | See [DEPLOY.md](DEPLOY.md); Docker image also included |
 
 ## 🏗️ Architecture
 
@@ -204,7 +204,7 @@ Flow of one request: `ExplorePage → client.ts → GET /api/v1/map/{id} → rou
 | `api/routes.py` · `api/deps.py` | 13 endpoints · cached read-only DuckDB connection + catalogue cache |
 | `services/queries.py` · `downloads.py` | Parameter-bound read queries · CSV/JSON/XLSX/Parquet generation |
 | `catalogue.py` · `config.py` | YAML catalogue loading/validation · env-overridable settings |
-| `bootstrap.py` | Free-deploy helper: downloads warehouse from R2 if missing |
+| `bootstrap.py` | Free-deploy helper: downloads warehouse from B2 if missing |
 | `pipeline/sync.py` · `warehouse.py` · `validate.py` · `schema.sql` | Sync orchestration · DuckDB schema/upserts/derived metrics · quality gates |
 | `pipeline/sources/world_bank.py` · `owid.py` | World Bank WDI client · Our World in Data Grapher client |
 | `catalogue/catalogue.yaml` | **Source of truth:** 105 indicators, 8 topics, units, bounds, licenses |
@@ -265,7 +265,7 @@ Full checklist in [**DEPLOY.md**](DEPLOY.md):
 
 1. **Frontend → Cloudflare Pages** — root `frontend`, build `npm run build`, output `dist`, env `VITE_API_BASE_URL=<backend URL>`
 2. **Backend → Render Free** — reads `render.yaml` (sleeps when idle; first visit wakes in ~30–60 s)
-3. **Database → Cloudflare R2 free bucket** — upload `worldlens.duckdb` (~91 MB), set `WORLDLENS_WAREHOUSE_URL` in Render
+3. **Database → Backblaze B2 bucket** — upload `worldlens.duckdb` (~91 MB), set `WORLDLENS_WAREHOUSE_URL` in Render
 
 Docker alternative: `Dockerfile` + `docker-compose.yml` (mount warehouse at `/data`).
 

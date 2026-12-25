@@ -12,6 +12,6 @@ services:
       - key: WORLDLENS_DATA_DIR
         value: /tmp/worldlens-data
       - key: WORLDLENS_WAREHOUSE_URL
-        sync: false  # set in dashboard: public R2 URL of worldlens.duckdb
+        sync: false  # set in dashboard: B2 presigned URL (or public object URL) of worldlens.duckdb
       - key: WORLDLENS_CORS_ORIGINS
         sync: false  # set in dashboard: your Cloudflare Pages origin, e.g. https://worldlens.pages.dev
