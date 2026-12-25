@@ -24,7 +24,8 @@ def test_upsert_observations_inserts_and_updates(con, catalogue):
     n = wh.upsert_observations(con, "population", "world_bank_wdi", [("USA", 2023, 2.0)])
     assert n == 1
     rows = con.execute(
-        "SELECT year, value FROM fact_observation WHERE indicator_id = 'population' AND iso3 = 'USA' ORDER BY year"
+        "SELECT year, value FROM fact_observation "
+        "WHERE indicator_id = 'population' AND iso3 = 'USA' ORDER BY year"
     ).fetchall()
     assert rows == [(2022, 0.5), (2023, 2.0)]
     assert con.execute("SELECT COUNT(*) FROM fact_observation").fetchone()[0] == 2
@@ -50,7 +51,8 @@ def test_compute_derived_trade_balance(con, catalogue):
 def test_discovered_countries_are_not_overwritten(con, catalogue):
     wh.sync_catalogue(con, catalogue)
     con.execute(
-        "INSERT INTO dim_country (iso3, name, is_aggregate, metadata_source) VALUES ('USA', 'United States', FALSE, 'world_bank')"
+        "INSERT INTO dim_country (iso3, name, is_aggregate, metadata_source) "
+        "VALUES ('USA', 'United States', FALSE, 'world_bank')"
     )
     added = wh.insert_discovered_countries(con, {"USA": "Different name", "TWN": "Taiwan"})
     assert added == 1

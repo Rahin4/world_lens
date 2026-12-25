@@ -5,9 +5,11 @@ description = "WorldLens open-data pipeline and API"
 requires-python = ">=3.13"
 dependencies = [
     "duckdb>=1.4",
+    "fastapi>=0.115",
     "httpx>=0.28",
     "pydantic>=2.11",
     "pyyaml>=6.0",
+    "uvicorn[standard]>=0.30",
 ]
 
 [dependency-groups]
@@ -31,3 +33,10 @@ extend-exclude = ["tests/fixtures"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+# Long SQL and message strings are intentional in the pipeline; keep the rest of E active.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# FastAPI uses Depends()/Query() as parameter defaults by design.
+"app/api/routes.py" = ["B008"]
+"app/api/deps.py" = ["B008"]

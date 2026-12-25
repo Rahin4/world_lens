@@ -1,0 +1,82 @@
+import { useMemo } from 'react';
+import createPlotlyComponent from 'react-plotly.js/factory';
+import Plotly from 'plotly.js-cartesian-dist-min';
+import { axisTitle, formatValue } from '../lib/format';
+import { chartTheme } from '../lib/theme';
+import { useTheme } from '../lib/theme-context';
+
+const Plot = createPlotlyComponent(Plotly);
+
+export interface LineSeries {
+  name: string;
+  points: [number, number][];
+  color?: string;
+  dash?: 'solid' | 'dot' | 'dash';
+}
+
+interface Props {
+  series: LineSeries[];
+  unit: string;
+  decimals: number;
+  yTitle?: string;
+  height?: number;
+  xTitle?: string;
+}
+
+/** Time-series line chart (cartesian Plotly bundle, lazy-loaded by the page). */
+export default function LineChart({ series, unit, decimals, yTitle, height = 360, xTitle = 'Year' }: Props) {
+  const { isDark } = useTheme();
+  const t = chartTheme(isDark);
+
+  const figure = useMemo(() => {
+    const traces = series.map((s, index) => ({
+      type: 'scatter',
+      mode: 'lines',
+      name: s.name,
+      x: s.points.map((p) => p[0]),
+      y: s.points.map((p) => p[1]),
+      customdata: s.points.map((p) => formatValue(p[1], unit, decimals)),
+      line: { color: s.color ?? t.colors[index % t.colors.length], width: 2, dash: s.dash ?? 'solid' },
+      hovertemplate: '%{customdata}<extra></extra>',
+      connectgaps: false,
+    }));
+
+    const layout = {
+      height,
+      margin: { l: 68, r: 16, t: 40, b: 46 },
+      paper_bgcolor: 'rgba(0,0,0,0)',
+      plot_bgcolor: 'rgba(0,0,0,0)',
+      font: { family: 'inherit', color: t.text, size: 12 },
+      hovermode: 'x unified',
+      hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
+      legend: { orientation: 'h', x: 0, y: 1.14, font: { size: 11, color: t.text }, bgcolor: 'rgba(0,0,0,0)' },
+      xaxis: { title: { text: xTitle, font: { size: 11 } }, gridcolor: t.grid, zeroline: false, linecolor: t.border, tickfont: { size: 11 } },
+      yaxis: {
+        title: { text: yTitle ?? axisTitle(unit), font: { size: 11 } },
+        gridcolor: t.grid,
+        zeroline: true,
+        zerolinecolor: t.grid,
+        tickfont: { size: 11 },
+      },
+    };
+    return { traces, layout };
+  }, [series, unit, decimals, yTitle, height, xTitle, t]);
+
+  if (series.every((s) => s.points.length === 0)) {
+    return (
+      <div className="chart-empty" style={{ height }}>
+        <p>No data to plot for the current selection.</p>
+      </div>
+    );
+  }
+
+  return (
+    <Plot
+      data={figure.traces}
+      layout={figure.layout}
+      config={{ displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage'] }}
+      style={{ width: '100%', height }}
+      useResizeHandler
+    />
+  );
+}

@@ -1,5 +1,9 @@
 # WorldLens website plan
 
+> Superseded by the WorldLens Development Plan (Dec 2026): FastAPI + DuckDB read API, React + Plotly,
+> routes `/`, `/country/:iso3`, `/compare`, `/library`, `/sources`. This file is kept as the earlier
+> audit-stage proposal (static JSON export + ECharts). See `docs/build-progress.md` for what was built.
+
 ## Goal
 
 A public, read-only site that lets a visitor explore 42 economic, trade, energy, and climate indicators for about 235 economies. The visitor can pick an indicator, see a world map, a ranked table, and a time trend, and open a page for any country.

@@ -1,0 +1,49 @@
+name: Refresh data
+
+# Monthly refresh: sync upstream data, validate, build the site, and upload the
+# result as an artifact. The sync exits non-zero when validation fails, so a bad
+# refresh never reaches the build or artifact steps.
+# Add the deploy step for your chosen host after "Package site and warehouse".
+
+on:
+  schedule:
+    - cron: "0 5 1 * *" # day 1 of each month, 05:00 UTC
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Sync upstream data and validate
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run python -m app.pipeline sync
+
+      - name: Build the site
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Package site and warehouse
+        run: |
+          mkdir -p artifact
+          cp -r frontend/dist artifact/frontend
+          cp -r data/warehouse artifact/warehouse
+          cp -r data/reports artifact/reports
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worldlens-site
+          path: artifact

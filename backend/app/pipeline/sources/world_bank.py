@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from app.catalogue import IndicatorDef, SourceRef
-from app.pipeline.http import FetchError, HttpClient, RawSnapshot, RawStore, loads_json
+from app.pipeline.http import HttpClient, RawSnapshot, RawStore, loads_json
 
 SOURCE_ID = "world_bank_wdi"
 COUNTRIES_URL = "https://api.worldbank.org/v2/country"
