@@ -1,0 +1,663 @@
+# WorldLens indicator catalogue - the single source of truth for the data pipeline.
+#
+# - sources: where data comes from, how it is fetched, and its license/attribution.
+# - indicators: canonical metric ids exposed by WorldLens. Each non-derived indicator
+#   maps to one upstream code (World Bank indicator code or OWID CSV column name).
+# - bounds and thresholds are enforced by `python -m app.pipeline validate`.
+#
+# Verified against the live APIs on 2026-12-25.
+
+version: 1
+
+sources:
+  - id: world_bank_wdi
+    name: World Bank - World Development Indicators
+    driver: world_bank
+    homepage: https://data.worldbank.org/
+    license: CC BY 4.0
+    terms_url: https://datacatalog.worldbank.org/public-licenses
+    attribution_text: "World Bank, World Development Indicators (WDI). Licensed under CC BY 4.0."
+
+  - id: owid_energy
+    name: Our World in Data - Energy
+    driver: owid
+    data_url: https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv
+    homepage: https://github.com/owid/energy-data
+    license: CC BY 4.0
+    terms_url: https://docs.owid.io/projects/etl/licenses/
+    attribution_text: "Our World in Data, Energy dataset (CC BY 4.0), built from the Energy Institute Statistical Review of World Energy and Ember."
+
+  - id: owid_co2
+    name: Our World in Data - CO2 and Greenhouse Gas Emissions
+    driver: owid
+    data_url: https://raw.githubusercontent.com/owid/co2-data/master/owid-co2-data.csv
+    homepage: https://github.com/owid/co2-data
+    license: CC BY 4.0
+    terms_url: https://docs.owid.io/projects/etl/licenses/
+    attribution_text: "Our World in Data, CO2 and Greenhouse Gas Emissions dataset (CC BY 4.0), built from the Global Carbon Project."
+
+indicators:
+  # ---------------------------------------------------------------------------
+  # GDP
+  # ---------------------------------------------------------------------------
+  - id: gdp_nominal_usd
+    name: GDP (current US$)
+    short_name: Nominal GDP
+    topic: gdp
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Gross domestic product at purchaser prices, converted to current US dollars.
+    min_value: 0
+    max_value: 1.0e15
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GDP.MKTP.CD}
+
+  - id: gdp_per_capita_usd
+    name: GDP per capita (current US$)
+    short_name: GDP per capita
+    topic: gdp
+    unit: current US$ per person
+    value_type: per_capita
+    decimals: 0
+    description: Gross domestic product divided by midyear population, in current US dollars.
+    min_value: 0
+    max_value: 1.0e6
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GDP.PCAP.CD}
+
+  - id: gdp_ppp_intl
+    name: GDP, PPP (current international $)
+    short_name: GDP (PPP)
+    topic: gdp
+    unit: current international $
+    value_type: level
+    decimals: 0
+    description: Gross domestic product converted to international dollars using purchasing power parity rates.
+    min_value: 0
+    max_value: 2.0e15
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GDP.MKTP.PP.CD}
+
+  - id: gdp_per_capita_ppp
+    name: GDP per capita, PPP (current international $)
+    short_name: GDP per capita (PPP)
+    topic: gdp
+    unit: current international $ per person
+    value_type: per_capita
+    decimals: 0
+    description: Gross domestic product per person adjusted for purchasing power parity, in current international dollars.
+    min_value: 0
+    max_value: 1.0e6
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GDP.PCAP.PP.CD}
+
+  - id: gdp_growth_pct
+    name: GDP growth (annual %)
+    short_name: GDP growth
+    topic: gdp
+    unit: annual %
+    value_type: rate
+    decimals: 1
+    description: Annual percentage growth rate of GDP at market prices based on constant local currency.
+    higher_is_better: true
+    min_value: -100
+    max_value: 500
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GDP.MKTP.KD.ZG}
+
+  - id: govt_debt_pct_gdp
+    name: Central government debt, total (% of GDP)
+    short_name: Government debt
+    topic: gdp
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Total central government debt as a share of GDP. Reported by a subset of economies only.
+    coverage_note: Reported by a subset of economies (about 35-40 per year in recent years). A few historical or crisis values are extreme outliers (for example Somalia above 100,000% and Spain 1970 near 2,000%).
+    higher_is_better: false
+    min_value: -5
+    max_value: 1.5e6
+    min_countries: 25
+    sources:
+      - {source_id: world_bank_wdi, code: GC.DOD.TOTL.GD.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Inflation
+  # ---------------------------------------------------------------------------
+  - id: inflation_cpi_pct
+    name: Inflation, consumer prices (annual %)
+    short_name: Inflation (CPI)
+    topic: inflation
+    unit: annual %
+    value_type: rate
+    decimals: 1
+    description: Annual percentage change in the cost to the average consumer of acquiring a basket of goods and services (CPI).
+    higher_is_better: false
+    min_value: -100
+    max_value: 1.0e7
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: FP.CPI.TOTL.ZG}
+
+  # ---------------------------------------------------------------------------
+  # Trade
+  # ---------------------------------------------------------------------------
+  - id: exports_usd
+    name: Exports of goods and services (current US$)
+    short_name: Exports
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Value of all goods and other market services provided to the rest of the world, in current US dollars.
+    min_value: 0
+    max_value: 1.0e14
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: NE.EXP.GNFS.CD}
+
+  - id: imports_usd
+    name: Imports of goods and services (current US$)
+    short_name: Imports
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Value of all goods and other market services received from the rest of the world, in current US dollars.
+    min_value: 0
+    max_value: 1.0e14
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: NE.IMP.GNFS.CD}
+
+  - id: trade_pct_gdp
+    name: Trade (% of GDP)
+    short_name: Trade openness
+    topic: trade
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Sum of exports and imports of goods and services as a share of GDP.
+    min_value: 0
+    max_value: 1000
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: NE.TRD.GNFS.ZS}
+
+  - id: exports_pct_gdp
+    name: Exports of goods and services (% of GDP)
+    short_name: Exports (% of GDP)
+    topic: trade
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Exports of goods and services as a share of GDP.
+    min_value: 0
+    max_value: 1000
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: NE.EXP.GNFS.ZS}
+
+  - id: imports_pct_gdp
+    name: Imports of goods and services (% of GDP)
+    short_name: Imports (% of GDP)
+    topic: trade
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Imports of goods and services as a share of GDP.
+    min_value: 0
+    max_value: 1000
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: NE.IMP.GNFS.ZS}
+
+  - id: current_account_pct_gdp
+    name: Current account balance (% of GDP)
+    short_name: Current account
+    topic: trade
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Sum of exports minus imports of goods and services, plus net primary income and net secondary income, as a share of GDP.
+    min_value: -500
+    max_value: 500
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: BN.CAB.XOKA.GD.ZS}
+
+  - id: trade_balance_usd
+    name: Trade balance, goods and services (current US$)
+    short_name: Trade balance
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Exports minus imports of goods and services in current US dollars. Derived by WorldLens from World Bank data.
+    min_value: -1.0e14
+    max_value: 1.0e14
+    min_countries: 140
+    derived: true
+    derived_formula: difference
+    derived_from: [exports_usd, imports_usd]
+    sources:
+      - {source_id: world_bank_wdi}
+
+  # ---------------------------------------------------------------------------
+  # Energy - core indicators (Our World in Data / Energy Institute / Ember)
+  # ---------------------------------------------------------------------------
+  - id: energy_consumption_twh
+    name: Primary energy consumption
+    short_name: Primary energy
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 0
+    description: Primary energy consumption measured in terawatt-hours, using the substitution method.
+    min_value: 0
+    max_value: 500000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: primary_energy_consumption}
+
+  - id: energy_per_capita
+    name: Primary energy consumption per capita
+    short_name: Energy use per capita
+    topic: energy
+    unit: kWh per person
+    value_type: per_capita
+    decimals: 0
+    description: Primary energy consumption per person, in kilowatt-hours.
+    min_value: 0
+    max_value: 1.5e6
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: energy_per_capita}
+
+  - id: electricity_generation_twh
+    name: Electricity generation
+    short_name: Electricity generation
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 0
+    description: Total electricity generated from all sources, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: electricity_generation}
+
+  - id: electricity_per_capita
+    name: Electricity generation per capita
+    short_name: Electricity per capita
+    topic: energy
+    unit: kWh per person
+    value_type: per_capita
+    decimals: 0
+    description: Electricity generated per person, in kilowatt-hours.
+    min_value: 0
+    max_value: 200000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: per_capita_electricity}
+
+  - id: renewables_share_energy
+    name: Renewables share of primary energy
+    short_name: Renewables (% of energy)
+    topic: energy
+    unit: "% of primary energy"
+    value_type: share
+    decimals: 1
+    description: Share of primary energy consumption that comes from renewables, including hydropower, wind, solar, bioenergy, and geothermal.
+    coverage_note: The Energy Institute reports this share for about 80 economies, so coverage is narrower than for electricity shares.
+    min_value: 0
+    max_value: 100
+    min_countries: 70
+    sources:
+      - {source_id: owid_energy, code: renewables_share_energy}
+
+  - id: renewables_share_elec
+    name: Renewables share of electricity
+    short_name: Renewables (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from renewable sources (hydropower, wind, solar, bioenergy, other renewables).
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: renewables_share_elec}
+
+  - id: low_carbon_share_elec
+    name: Low-carbon share of electricity
+    short_name: Low-carbon (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from renewables and nuclear power.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: low_carbon_share_elec}
+
+  # ---------------------------------------------------------------------------
+  # Energy - electricity mix (9 sources). The nine generation columns and nine
+  # share columns must reconcile to 100% (checked by validation).
+  # ---------------------------------------------------------------------------
+  - id: electricity_coal_twh
+    name: Electricity generation from coal
+    short_name: Coal
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from coal, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: coal_electricity}
+
+  - id: electricity_coal_share_pct
+    name: Coal share of electricity
+    short_name: Coal (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from coal.
+    higher_is_better: false
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: coal_share_elec}
+
+  - id: electricity_gas_twh
+    name: Electricity generation from gas
+    short_name: Gas
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from natural gas, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: gas_electricity}
+
+  - id: electricity_gas_share_pct
+    name: Gas share of electricity
+    short_name: Gas (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from natural gas.
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: gas_share_elec}
+
+  - id: electricity_oil_twh
+    name: Electricity generation from oil
+    short_name: Oil
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from oil, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: oil_electricity}
+
+  - id: electricity_oil_share_pct
+    name: Oil share of electricity
+    short_name: Oil (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from oil.
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: oil_share_elec}
+
+  - id: electricity_nuclear_twh
+    name: Electricity generation from nuclear
+    short_name: Nuclear
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from nuclear power, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: nuclear_electricity}
+
+  - id: electricity_nuclear_share_pct
+    name: Nuclear share of electricity
+    short_name: Nuclear (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from nuclear power.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: nuclear_share_elec}
+
+  - id: electricity_hydro_twh
+    name: Electricity generation from hydropower
+    short_name: Hydropower
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from hydropower, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: hydro_electricity}
+
+  - id: electricity_hydro_share_pct
+    name: Hydropower share of electricity
+    short_name: Hydropower (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from hydropower.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: hydro_share_elec}
+
+  - id: electricity_solar_twh
+    name: Electricity generation from solar
+    short_name: Solar
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from solar power, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: solar_electricity}
+
+  - id: electricity_solar_share_pct
+    name: Solar share of electricity
+    short_name: Solar (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from solar power.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: solar_share_elec}
+
+  - id: electricity_wind_twh
+    name: Electricity generation from wind
+    short_name: Wind
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from wind power, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: wind_electricity}
+
+  - id: electricity_wind_share_pct
+    name: Wind share of electricity
+    short_name: Wind (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from wind power.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: wind_share_elec}
+
+  - id: electricity_bioenergy_twh
+    name: Electricity generation from bioenergy
+    short_name: Bioenergy
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from bioenergy (solid biomass, biogas, and liquid biofuels), in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: biofuel_electricity}
+
+  - id: electricity_bioenergy_share_pct
+    name: Bioenergy share of electricity
+    short_name: Bioenergy (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation that comes from bioenergy (solid biomass, biogas, and liquid biofuels).
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: owid_energy, code: biofuel_share_elec}
+
+  - id: electricity_other_renewables_twh
+    name: Electricity generation from other renewables
+    short_name: Other renewables
+    topic: energy
+    unit: TWh
+    value_type: level
+    decimals: 1
+    description: Electricity generated from other renewable sources (geothermal, tidal, wave, and waste), excluding bioenergy, in terawatt-hours.
+    min_value: 0
+    max_value: 100000
+    min_countries: 160
+    sources:
+      - {source_id: owid_energy, code: other_renewable_exc_biofuel_electricity}
+
+  - id: electricity_other_renewables_share_pct
+    name: Other renewables share of electricity
+    short_name: Other renewables (% of electricity)
+    topic: energy
+    unit: "% of electricity"
+    value_type: share
+    decimals: 1
+    description: Share of electricity generation from other renewable sources (geothermal, tidal, wave, and waste), excluding bioenergy.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 160
+    sources:
+      - {source_id: owid_energy, code: other_renewables_share_elec_exc_biofuel}
+
+  # ---------------------------------------------------------------------------
+  # Context
+  # ---------------------------------------------------------------------------
+  - id: co2_per_capita
+    name: CO2 emissions per capita
+    short_name: CO2 per capita
+    topic: context
+    unit: t CO2 per person
+    value_type: per_capita
+    decimals: 1
+    description: Annual carbon dioxide emissions from fossil fuels and industry per person, in tonnes. Land-use change emissions are not included.
+    higher_is_better: false
+    min_value: 0
+    max_value: 2000
+    min_countries: 190
+    sources:
+      - {source_id: owid_co2, code: co2_per_capita}
+
+  - id: population
+    name: Population, total
+    short_name: Population
+    topic: context
+    unit: people
+    value_type: level
+    decimals: 0
+    description: Total population based on midyear de facto population counts.
+    min_value: 1
+    max_value: 2.0e9
+    min_countries: 200
+    sources:
+      - {source_id: world_bank_wdi, code: SP.POP.TOTL}
+
+  - id: population_growth_pct
+    name: Population growth (annual %)
+    short_name: Population growth
+    topic: context
+    unit: annual %
+    value_type: rate
+    decimals: 1
+    description: Annual population growth rate, based on midyear population.
+    min_value: -100
+    max_value: 100
+    min_countries: 200
+    sources:
+      - {source_id: world_bank_wdi, code: SP.POP.GROW}
