@@ -21,6 +21,7 @@ data/
 .env
 .env.*
 !.env.example
+!.env.production
 
 # Editors / OS
 .DS_Store
