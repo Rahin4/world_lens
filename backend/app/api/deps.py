@@ -13,6 +13,7 @@ from app.config import Settings, load_settings
 from app.pipeline import warehouse as wh
 
 _catalogue_cache: dict[tuple[str, int], Catalogue] = {}
+_connection_cache: dict[tuple[str, int], duckdb.DuckDBPyConnection] = {}
 
 
 def get_app_settings() -> Settings:
@@ -45,9 +46,20 @@ def get_warehouse_path(settings: Settings = Depends(get_app_settings)) -> Path:
 
 
 def get_con(path: Path = Depends(get_warehouse_path)) -> Iterator[duckdb.DuckDBPyConnection]:
-    """One read-only connection per request (cheap for a local DuckDB file)."""
-    con = wh.connect(path, read_only=True)
+    """A cursor on one cached read-only connection, reopened when the file changes."""
     try:
-        yield con
+        stamp = path.stat().st_mtime_ns
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail=f"Warehouse not found: {path}") from exc
+    key = (str(path), stamp)
+    con = _connection_cache.get(key)
+    if con is None:
+        for old_key in [k for k in _connection_cache if k[0] == str(path)]:
+            _connection_cache.pop(old_key).close()
+        con = wh.connect(path, read_only=True)
+        _connection_cache[key] = con
+    cursor = con.cursor()
+    try:
+        yield cursor
     finally:
-        con.close()
+        cursor.close()

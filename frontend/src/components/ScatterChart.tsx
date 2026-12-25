@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-cartesian-dist-min';
 import { formatCompact, formatValue } from '../lib/format';
-import { chartTheme } from '../lib/theme';
+import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 
 const Plot = createPlotlyComponent(Plotly);
@@ -149,7 +149,7 @@ export default function ScatterChart({
     <Plot
       data={[figure.trace]}
       layout={figure.layout}
-      config={{ displaylogo: false, responsive: true, modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage'] }}
+      config={PLOTLY_CONFIG}
       style={{ width: '100%', height }}
       useResizeHandler
       onClick={(event: { points?: { customdata?: unknown[] }[] }) => {

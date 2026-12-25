@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: worldlens-api
+    runtime: python
+    plan: free
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.0
+      - key: WORLDLENS_DATA_DIR
+        value: /tmp/worldlens-data
+      - key: WORLDLENS_WAREHOUSE_URL
+        sync: false  # set in dashboard: public R2 URL of worldlens.duckdb
+      - key: WORLDLENS_CORS_ORIGINS
+        sync: false  # set in dashboard: your Cloudflare Pages origin, e.g. https://worldlens.pages.dev

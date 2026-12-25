@@ -1,11 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   apiGet,
   apiUrl,
   type CatalogResponse,
   type Country,
+  type IndicatorMeta,
   type MapResponse,
   type MedianResponse,
   type SeriesResponse,
@@ -13,26 +14,106 @@ import {
 import { parseList, useMediaQuery, useQueryState } from '../lib/hooks';
 import { formatValue, topicLabel } from '../lib/format';
 import { SERIES_COLORS, chartTheme } from '../lib/theme';
+import { useIdleReady, useNearViewport } from '../lib/defer';
 import { useTheme } from '../lib/theme-context';
 import { Attribution } from '../components/Attribution';
+import { Logo, LogoMark } from '../components/Logo';
+import { Dropdown, type DropdownOption } from '../components/Dropdown';
+import { ChartExport } from '../components/ExportPanel';
 import { IndicatorSelect } from '../components/IndicatorSelect';
 import { ChartSkeleton, ErrorBox, Loading } from '../components/Status';
 import type { LineSeries } from '../components/LineChart';
+import type { BarItem } from '../components/BarChart';
 
 const MapChart = lazy(() => import('../components/MapChart'));
 const LineChart = lazy(() => import('../components/LineChart'));
+const BarChart = lazy(() => import('../components/BarChart'));
 
 const DEFAULT_INDICATOR = 'gdp_per_capita_usd';
 const MAX_TREND_COUNTRIES = 4;
+const PLAY_SPEED_MS = 450;
+const MAP_STALE_MS = 5 * 60_000;
 
 type SortMode = 'value' | 'name';
 
+/** One trend chart: world median (dashed) plus the selected countries for one indicator.
+ *  Its Plotly bundle is only requested once the card scrolls near the viewport,
+ *  so it never competes with the map on first load. */
+function TrendBlock({ indicator, countries, narrow }: { indicator: IndicatorMeta; countries: string[]; narrow: boolean }) {
+  const { ref: trendRef, near: trendNear } = useNearViewport<HTMLDivElement>();
+
+  const { isDark } = useTheme();
+  const t = chartTheme(isDark);
+  const chartHeight = narrow ? 260 : 300;
+
+  const seriesQuery = useQuery({
+    queryKey: ['series', indicator.id, countries.join(',')],
+    queryFn: () => apiGet<SeriesResponse>(`/series/${indicator.id}`, { countries: countries.join(',') }),
+    enabled: countries.length > 0,
+  });
+  const medianQuery = useQuery({
+    queryKey: ['median', indicator.id],
+    queryFn: () => apiGet<MedianResponse>(`/series/${indicator.id}/median`),
+  });
+
+  const series = useMemo<LineSeries[]>(() => {
+    const out: LineSeries[] = [];
+    if (medianQuery.data) {
+      out.push({ name: 'World median', points: medianQuery.data.points, color: t.muted, dash: 'dash' });
+    }
+    if (seriesQuery.data) {
+      for (const item of seriesQuery.data.series) {
+        out.push({
+          name: item.name,
+          points: item.points,
+          color: SERIES_COLORS[(out.length + 1) % SERIES_COLORS.length],
+        });
+      }
+    }
+    return out;
+  }, [medianQuery.data, seriesQuery.data, t.muted]);
+
+  return (
+    <div className="trend-block" ref={trendRef}>
+      <h3 className="trend-title">
+        {indicator.short_name ?? indicator.name} <span className="muted small">· {indicator.unit}</span>
+      </h3>
+      {seriesQuery.isError || medianQuery.isError ? (
+        <ErrorBox
+          message={(seriesQuery.error ?? medianQuery.error)?.message ?? 'Unknown error'}
+          onRetry={() => {
+            if (seriesQuery.isError) seriesQuery.refetch();
+            if (medianQuery.isError) medianQuery.refetch();
+          }}
+        />
+      ) : medianQuery.isLoading || !trendNear ? (
+        <ChartSkeleton height={chartHeight} />
+      ) : (
+        <Suspense fallback={<ChartSkeleton height={chartHeight} />}>
+          <LineChart
+            series={series}
+            unit={indicator.unit}
+            decimals={indicator.decimals}
+            height={chartHeight}
+            compact={narrow}
+            xTitle="Year"
+          />
+        </Suspense>
+      )}
+      <Attribution source={indicator.source} />
+    </div>
+  );
+}
+
 export default function ExplorePage() {
   const navigate = useNavigate();
+  const idleReady = useIdleReady();
+  const barsWatch = useNearViewport<HTMLDivElement>();
   const { params, set } = useQueryState();
   const { isDark } = useTheme();
   const narrow = useMediaQuery('(max-width: 760px)');
   const t = chartTheme(isDark);
+  const queryClient = useQueryClient();
 
   const indicatorId = params.get('indicator') || DEFAULT_INDICATOR;
   const yearParam = params.get('year') ? Number(params.get('year')) : undefined;
@@ -40,6 +121,7 @@ export default function ExplorePage() {
   const trendCountries = parseList(params.get('countries'))
     .slice(0, MAX_TREND_COUNTRIES)
     .map((code) => code.toUpperCase());
+  const trendParam = params.get('trend');
 
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const [playing, setPlaying] = useState(false);
@@ -64,37 +146,54 @@ export default function ExplorePage() {
     queryFn: () => apiGet<MapResponse>(`/map/${indicatorId}`, { year: yearParam }),
     enabled: validIndicator,
     placeholderData: keepPreviousData,
-  });
-  const medianQuery = useQuery({
-    queryKey: ['median', indicatorId],
-    queryFn: () => apiGet<MedianResponse>(`/series/${indicatorId}/median`),
-    enabled: validIndicator,
-  });
-  const trendQuery = useQuery({
-    queryKey: ['series', indicatorId, trendCountries.join(',')],
-    queryFn: () => apiGet<SeriesResponse>(`/series/${indicatorId}`, { countries: trendCountries.join(',') }),
-    enabled: validIndicator && trendCountries.length > 0,
+    staleTime: MAP_STALE_MS,
   });
 
   const mapData = mapQuery.data;
   const years = mapData?.years ?? [];
   const currentYear = mapData?.year;
   const yearIndex = currentYear != null ? years.indexOf(currentYear) : -1;
+  const progressPct = years.length > 1 && yearIndex >= 0 ? (yearIndex / (years.length - 1)) * 100 : 0;
   const allCountries = countriesQuery.data?.countries ?? [];
   const totalEconomies = allCountries.length || 235;
+
+  const mapDataRef = useRef(mapData);
+  mapDataRef.current = mapData;
+
+  // Cache the map for a year before play reaches it, so the next step is instant.
+  const prefetchYear = useCallback(
+    (year: number | null | undefined) => {
+      if (year == null) return;
+      void queryClient.prefetchQuery({
+        queryKey: ['map', indicatorId, year],
+        queryFn: () => apiGet<MapResponse>(`/map/${indicatorId}`, { year }),
+        staleTime: MAP_STALE_MS,
+      });
+    },
+    [indicatorId, queryClient],
+  );
+
+  useEffect(() => {
+    if (currentYear == null || years.length < 2) return;
+    const index = years.indexOf(currentYear);
+    if (index >= 0) prefetchYear(years[(index + 1) % years.length]);
+  }, [currentYear, years, prefetchYear]);
 
   // Play animation: advance one year at a time, wrapping at the latest year.
   useEffect(() => {
     if (!playing || years.length < 2) return;
     const timer = window.setInterval(() => {
-      const data = mapQuery.data;
+      const data = mapDataRef.current;
       if (!data || data.years.length < 2) return;
       const index = data.years.indexOf(data.year);
       const next = data.years[(index + 1) % data.years.length];
+      prefetchYear(next);
+      prefetchYear(data.years[(index + 2) % data.years.length]);
+      prefetchYear(data.years[(index + 3) % data.years.length]);
       set({ year: next }, { replace: true });
-    }, 900);
+    }, PLAY_SPEED_MS);
     return () => window.clearInterval(timer);
-  }, [playing, years.length, mapQuery.data, set]);
+  }, [playing, years.length, prefetchYear, set]);
 
   useEffect(() => {
     if (years.length < 2) setPlaying(false);
@@ -109,29 +208,45 @@ export default function ExplorePage() {
     return withNames;
   }, [mapData, nameByIso, sortMode]);
 
-  const trendSeries = useMemo<LineSeries[]>(() => {
-    const out: LineSeries[] = [];
-    if (medianQuery.data) {
-      out.push({ name: 'World median', points: medianQuery.data.points, color: t.muted, dash: 'dash' });
-    }
-    if (trendQuery.data) {
-      for (const item of trendQuery.data.series) {
-        out.push({
-          name: item.name,
-          points: item.points,
-          color: SERIES_COLORS[(out.length + 1) % SERIES_COLORS.length],
-        });
-      }
-    }
-    return out;
-  }, [medianQuery.data, trendQuery.data, t.muted]);
+  const topBars: BarItem[] = (mapData?.values ?? []).slice(0, 10).map((item) => ({
+    id: item.iso3,
+    label: nameByIso.get(item.iso3) ?? item.iso3,
+    value: item.value,
+    color: t.colors[0],
+    note: `Rank #${item.rank} of ${mapData?.values.length ?? 0}`,
+  }));
+
+  // The trend chart shows one indicator at a time. By default it follows the map indicator.
+  const trendIndicator = useMemo<IndicatorMeta | undefined>(() => {
+    if (!trendParam || trendParam === indicatorId) return indicator;
+    return catalog?.indicators.find((item) => item.id === trendParam) ?? indicator;
+  }, [catalog, indicator, indicatorId, trendParam]);
+
+  const countryOptions: DropdownOption[] = useMemo(
+    () =>
+      allCountries
+        .filter((country) => !trendCountries.includes(country.iso3))
+        .map((country) => ({ value: country.iso3, label: country.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [allCountries, trendCountries],
+  );
+
+  const trendIndicatorOptions: DropdownOption[] = useMemo(
+    () =>
+      (catalog?.indicators ?? [])
+        .map((ind) => ({ value: ind.id, label: ind.short_name ?? ind.name }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [catalog],
+  );
 
   const canLog = (mapData?.stats.min ?? 0) > 0;
   const effectiveScale = scale === 'log' && canLog ? 'log' : 'linear';
+  const coveragePct =
+    mapData && totalEconomies > 0 ? Math.round((mapData.values.length / totalEconomies) * 100) : null;
 
   const changeIndicator = (nextId: string) => {
     setPlaying(false);
-    set({ indicator: nextId, year: null, countries: null });
+    set({ indicator: nextId, year: null, countries: null, trend: null });
   };
 
   const setYear = (year: number) => set({ year }, { replace: true });
@@ -142,6 +257,9 @@ export default function ExplorePage() {
   };
   const removeTrendCountry = (iso3: string) => {
     set({ countries: trendCountries.filter((code) => code !== iso3).join(',') });
+  };
+  const setTrendIndicator = (nextId: string) => {
+    set({ trend: !nextId || nextId === indicatorId ? null : nextId });
   };
 
   if (catalogQuery.isLoading) {
@@ -169,45 +287,86 @@ export default function ExplorePage() {
   }
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <div className="page-head-text">
-          <p className="eyebrow">
-            {topicLabel(indicator.topic)} <span aria-hidden="true">·</span> {indicator.unit}
-          </p>
-          <h1>{indicator.name}</h1>
-          <p className="lede">{indicator.description}</p>
+    <div className="page explore-page">
+      <div className="explore-hero explore-hero-cool">
+        <div className="explore-hero-orbs" aria-hidden="true">
+          <span className="hero-orb orb-a" />
+          <span className="hero-orb orb-b" />
+          <span className="hero-orb orb-c" />
+          <span className="hero-orbit" />
+          <span className="hero-satellite" />
         </div>
-        <div className="page-head-picker">
-          <label htmlFor="indicator-select">Indicator</label>
-          <IndicatorSelect
-            id="indicator-select"
-            label="Indicator"
-            indicators={catalog.indicators}
-            value={indicatorId}
-            onChange={changeIndicator}
-          />
+        <div className="explore-hero-text">
+          <div className="hero-brand" aria-hidden="true">
+            <span className="hero-brand-icon">
+              <Logo size={38} />
+            </span>
+            <span className="hero-brand-name">WorldLens</span>
+          </div>
+          <p className="eyebrow explore-hero-eyebrow">Play with real world data</p>
+          <h1>Play with the data. <span className="hero-gradient-text">See the world change.</span></h1>
+          <p className="lede explore-hero-lede">
+            Pick any indicator, press Play, and watch decades move across the map. Then zoom in, drag around, click a country, and compare it against the rest — every number keeps its source and license.
+          </p>
+          <p className="explore-hero-live"><span className="live-dot" aria-hidden="true" /> Live from the WorldLens warehouse — drag the map, scroll to zoom, tap any country.</p>
+        </div>
+        <div className="explore-hero-globe" aria-hidden="true">
+          <div className="hero-globe-ring" />
+          <div className="hero-globe-core"><LogoMark size={120} /></div>
+          <div className="hero-globe-caption">One planet · every economy · every year</div>
         </div>
       </div>
+
+      <section className="card indicator-picker-card" id="explore-picker" aria-label="Choose an indicator">
+        <div className="indicator-picker-head">
+          <div>
+            <h2>Choose an indicator</h2>
+            <p className="muted small">Click to open the full list — all indicators, grouped by topic. Type to search, use arrow keys, press Enter.</p>
+          </div>
+          <span className="pill pill-small">Searchable list</span>
+        </div>
+        <IndicatorSelect
+          id="indicator-select"
+          label="Indicator"
+          indicators={catalog.indicators}
+          value={indicatorId}
+          onChange={changeIndicator}
+        />
+        <div className="indicator-quick-row" aria-label="Popular indicators">
+          <span className="muted small">Popular:</span>
+          {(['gdp_per_capita_usd','population','co2_per_capita','renewables_share_energy','inflation_cpi_pct'] as const).map((id) => {
+            const ind = catalog.indicators.find((item) => item.id === id);
+            return ind ? (
+              <button key={id} type="button" className={`quick-chip ${id === indicatorId ? 'active' : ''}`} onClick={() => changeIndicator(id)}>
+                {ind.short_name ?? ind.name}
+              </button>
+            ) : null;
+          })}
+        </div>
+        <p className="muted small indicator-picker-note">Now showing <strong>{indicator.name}</strong> ({indicator.unit}) · {indicator.first_year ?? '—'}–{indicator.latest_year ?? '—'} · source: {indicator.source.name}</p>
+      </section>
 
       {mapQuery.isError && !mapData ? (
         <ErrorBox message={mapQuery.error?.message ?? 'Unknown error'} onRetry={() => mapQuery.refetch()} />
       ) : (
         <>
-          <section className="card controls-card" aria-label="Map controls">
+          <section className="card controls-card explore-toolbar" id="explore-controls" aria-label="Map controls">
             <div className="year-control">
               <button
                 type="button"
-                className="btn play-btn"
+                className={`btn play-btn ${playing ? 'playing' : ''}`}
                 onClick={() => setPlaying((p) => !p)}
                 disabled={years.length < 2}
                 aria-pressed={playing}
               >
-                {playing ? '❚❚ Pause' : '▶ Play'}
+                <span className="play-icon" aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+                {playing ? 'Pause' : 'Play'}
               </button>
               <div className="year-slider">
                 <div className="year-readout">
-                  <span className="year-value">{currentYear ?? '—'}</span>
+                  <span className="year-value" key={currentYear ?? 'none'}>
+                    {currentYear ?? '—'}
+                  </span>
                   {mapData ? (
                     <span className="muted">
                       {mapData.values.length} of {totalEconomies} economies have data
@@ -226,6 +385,7 @@ export default function ExplorePage() {
                   step={1}
                   value={yearIndex < 0 ? Math.max(years.length - 1, 0) : yearIndex}
                   disabled={years.length < 2}
+                  style={{ '--pct': `${progressPct}%` } as CSSProperties}
                   onChange={(event) => {
                     const year = years[Number(event.target.value)];
                     if (year != null) setYear(year);
@@ -262,7 +422,11 @@ export default function ExplorePage() {
           </section>
 
           <div className="explore-grid">
-            <section className="card chart-card" aria-label={`World map of ${indicator.name} in ${currentYear ?? ''}`}>
+            <section
+              className="card chart-card"
+              id="explore-map"
+              aria-label={`World map of ${indicator.name} in ${currentYear ?? ''}`}
+            >
               <div className="card-head">
                 <h2>
                   {indicator.short_name ?? indicator.name} <span className="muted">· {currentYear ?? ''}</span>
@@ -291,15 +455,90 @@ export default function ExplorePage() {
                   ) : null}
                 </Suspense>
               )}
+              {mapData ? (
+                <ChartExport
+                  item={{
+                    targetId: 'explore-map',
+                    bundle: 'geo',
+                    filename: `worldlens-${indicatorId}-${currentYear ?? 'latest'}-map`,
+                  }}
+                />
+              ) : null}
               <p className="chart-note muted">
                 Grey land = no data for the selected year. Small states may not be drawn at this map scale; use the
-                table. Click a country to open its profile.
+                table.<span className="no-print"> Click a country to open its profile.</span>
               </p>
+              <details className="glossary">
+                <summary>What the words on this graph mean</summary>
+                <dl className="glossary-grid">
+                  <div>
+                    <dt>Indicator</dt>
+                    <dd>
+                      {indicator.name}. {indicator.description}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Unit</dt>
+                    <dd>Every value on the map is in {indicator.unit}.</dd>
+                  </div>
+                  <div>
+                    <dt>Grey land (no data)</dt>
+                    <dd>The country has no value for the selected year. A missing value never means zero.</dd>
+                  </div>
+                  <div>
+                    <dt>Rank</dt>
+                    <dd>Rank 1 is the highest value among the economies with data in that year.</dd>
+                  </div>
+                  <div>
+                    <dt>2–98th percentile cap</dt>
+                    <dd>
+                      The colour scale stops at the 2nd and 98th percentile. A few very high or very low values do
+                      not hide the rest of the world.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Linear scale</dt>
+                    <dd>Equal steps in colour show equal changes in value.</dd>
+                  </div>
+                  <div>
+                    <dt>Log scale</dt>
+                    <dd>
+                      Equal steps in colour show equal percentage changes. Use it when values span a wide range. It
+                      needs positive values only.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Play</dt>
+                    <dd>
+                      Moves through the years one by one. Years load ahead of time, so the map changes fast. Press
+                      Pause to stop, or drag the slider to pick a year.
+                    </dd>
+                  </div>
+                </dl>
+              </details>
               <Attribution source={indicator.source} />
             </section>
 
-            <aside className="card side-card" aria-label="About this indicator">
+            <aside className="card side-card explore-side" aria-label="About this indicator">
               <h2>About this indicator</h2>
+              <div className="explore-stat-grid" aria-label="Coverage summary">
+                <div className="explore-stat">
+                  <span className="explore-stat-value">{currentYear ?? '—'}</span>
+                  <span className="explore-stat-label">Year shown</span>
+                </div>
+                <div className="explore-stat">
+                  <span className="explore-stat-value">{mapData ? mapData.values.length : '—'}</span>
+                  <span className="explore-stat-label">With data this year</span>
+                </div>
+                <div className="explore-stat">
+                  <span className="explore-stat-value">{coveragePct !== null ? coveragePct + '%' : '—'}</span>
+                  <span className="explore-stat-label">Coverage</span>
+                </div>
+                <div className="explore-stat">
+                  <span className="explore-stat-value">{indicator.default_year ?? '—'}</span>
+                  <span className="explore-stat-label">Broadest recent year</span>
+                </div>
+              </div>
               <dl className="facts">
                 <div>
                   <dt>Unit</dt>
@@ -320,22 +559,6 @@ export default function ExplorePage() {
                 <div>
                   <dt>Source code</dt>
                   <dd>{indicator.source.code ?? (indicator.derived ? 'derived' : 'n/a')}</dd>
-                </div>
-                <div>
-                  <dt>Years</dt>
-                  <dd>
-                    {indicator.first_year ?? '—'} to {indicator.latest_year ?? '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Economies with data</dt>
-                  <dd>{indicator.countries}</dd>
-                </div>
-                <div>
-                  <dt>Default map year</dt>
-                  <dd>
-                    {indicator.default_year ?? '—'} <span className="muted small">(broadest recent coverage)</span>
-                  </dd>
                 </div>
                 {indicator.higher_is_better !== null ? (
                   <div>
@@ -358,14 +581,15 @@ export default function ExplorePage() {
                 Values are annual. The map uses the selected year only; a missing year never means zero. Each map
                 colour is capped at the 2nd and 98th percentile so outliers do not hide the rest of the world.
               </p>
-              <a className="btn" href={apiUrl('/download', { indicators: indicatorId, format: 'csv' })}>
+              <p className="muted small"><a href="#numbers-guide">Not sure what K, M, B, TWh or “per capita” mean? See the numbers guide ↓</a></p>
+              <a className="btn btn-primary explore-download" href={apiUrl('/download', { indicators: indicatorId, format: 'csv' })}>
                 Download this indicator (CSV)
               </a>
             </aside>
           </div>
 
           <div className="explore-grid-2">
-            <section className="card table-card" aria-label="Ranked table">
+            <section className="card table-card" id="explore-rankings" aria-label="Ranked table">
               <div className="card-head">
                 <h2>
                   Ranked economies <span className="muted">· {currentYear ?? ''}</span>
@@ -392,40 +616,70 @@ export default function ExplorePage() {
               {rows.length === 0 ? (
                 <p className="state state-empty">No economies have data for {currentYear ?? 'this year'}.</p>
               ) : (
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <caption className="sr-only">
-                      {indicator.name} in {currentYear}, ranked by value
-                    </caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Rank</th>
-                        <th scope="col">Country</th>
-                        <th scope="col" className="num">
-                          Value
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.map((row) => (
-                        <tr key={row.iso3}>
-                          <td className="num muted">{row.rank}</td>
-                          <td>
-                            <Link to={`/country/${row.iso3}`}>{row.name}</Link>
-                          </td>
-                          <td className="num">{formatValue(row.value, indicator.unit, indicator.decimals)}</td>
+                <>
+                  <h3 className="chart-subtitle">Top 10 economies</h3>
+                  <div id="explore-top-bars" ref={barsWatch.ref}>
+                    {barsWatch.near && idleReady ? (
+                      <Suspense fallback={<ChartSkeleton height={narrow ? 300 : 340} />}>
+                        <BarChart
+                        items={topBars}
+                        format={(value) => formatValue(value, indicator.unit, indicator.decimals)}
+                        height={narrow ? 300 : 340}
+                        compact={narrow}
+                          onSelect={(iso3) => navigate(`/country/${iso3}`)}
+                        />
+                      </Suspense>
+                    ) : (
+                      <ChartSkeleton height={narrow ? 300 : 340} />
+                    )}
+                    <ChartExport
+                      item={{
+                        targetId: 'explore-top-bars',
+                        bundle: 'cartesian',
+                        filename: `worldlens-${indicatorId}-${currentYear ?? 'latest'}-top10`,
+                      }}
+                    />
+                  </div>
+                  <p className="chart-note muted print-only">
+                    This PDF shows the top 25 economies. Open the page or download the CSV file for the full ranking.
+                  </p>
+                  <p className="chart-note muted no-print">Click a bar to open the country profile.</p>
+                  <h3 className="chart-subtitle">Full ranking</h3>
+                  <div className="table-scroll">
+                    <table className="data-table">
+                      <caption className="sr-only">
+                        {indicator.name} in {currentYear}, ranked by value
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Rank</th>
+                          <th scope="col">Country</th>
+                          <th scope="col" className="num">
+                            Value
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {rows.map((row) => (
+                          <tr key={row.iso3}>
+                            <td className="num muted">{row.rank}</td>
+                            <td>
+                              <Link to={`/country/${row.iso3}`}>{row.name}</Link>
+                            </td>
+                            <td className="num">{formatValue(row.value, indicator.unit, indicator.decimals)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
               <p className="chart-note muted">
                 Rank 1 is the highest value. {rows.length} economies are ranked for {currentYear ?? 'this year'}.
               </p>
             </section>
 
-            <section className="card chart-card" aria-label="Time trend">
+            <section className="card chart-card trend-card" id="explore-trend" aria-label="Time trend">
               <div className="card-head">
                 <h2>Trend over time</h2>
                 {trendCountries.length > 0 ? (
@@ -437,68 +691,158 @@ export default function ExplorePage() {
                   </Link>
                 ) : null}
               </div>
-              <div className="chip-row">
-                {trendCountries.map((iso3) => (
-                  <span className="chip" key={iso3}>
-                    {nameByIso.get(iso3) ?? iso3}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${nameByIso.get(iso3) ?? iso3} from trend`}
-                      onClick={() => removeTrendCountry(iso3)}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                <label className="sr-only" htmlFor="trend-country">
-                  Add a country to the trend
-                </label>
-                <select
-                  id="trend-country"
-                  value=""
-                  disabled={trendCountries.length >= MAX_TREND_COUNTRIES}
-                  onChange={(event) => addTrendCountry(event.target.value)}
-                >
-                  <option value="">
-                    {trendCountries.length >= MAX_TREND_COUNTRIES ? 'Maximum 4 countries' : 'Add a country…'}
-                  </option>
-                  {allCountries
-                    .filter((country) => !trendCountries.includes(country.iso3))
-                    .map((country) => (
-                      <option key={country.iso3} value={country.iso3}>
-                        {country.name}
-                      </option>
-                    ))}
-                </select>
-              </div>
-              {medianQuery.isError || trendQuery.isError ? (
-                <ErrorBox
-                  message={(medianQuery.error ?? trendQuery.error)?.message ?? 'Unknown error'}
-                  onRetry={() => {
-                    if (medianQuery.isError) medianQuery.refetch();
-                    if (trendQuery.isError) trendQuery.refetch();
-                  }}
-                />
-              ) : medianQuery.isLoading ? (
-                <ChartSkeleton height={340} />
-              ) : (
-                <Suspense fallback={<ChartSkeleton height={340} />}>
-                  <LineChart
-                    series={trendSeries}
-                    unit={indicator.unit}
-                    decimals={indicator.decimals}
-                    height={340}
-                    xTitle="Year"
+              <div className="trend-pickers">
+                <div className="chip-row">
+                  <span className="picker-label">Countries</span>
+                  {trendCountries.map((iso3) => (
+                    <span className="chip" key={iso3}>
+                      {nameByIso.get(iso3) ?? iso3}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${nameByIso.get(iso3) ?? iso3} from trend`}
+                        onClick={() => removeTrendCountry(iso3)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <Dropdown
+                    id="trend-country"
+                    label="Add a country to the trend"
+                    value=""
+                    options={countryOptions}
+                    onChange={addTrendCountry}
+                    placeholder={trendCountries.length >= MAX_TREND_COUNTRIES ? 'Maximum 4 countries' : 'Add a country…'}
+                    searchable
+                    searchPlaceholder="Search countries…"
+                    disabled={trendCountries.length >= MAX_TREND_COUNTRIES}
+                    className="inline-dropdown"
                   />
-                </Suspense>
-              )}
+                </div>
+                <div className="chip-row">
+                  <span className="picker-label">Indicator</span>
+                  <Dropdown
+                    id="trend-indicator"
+                    label="Indicator for the trend chart"
+                    value={trendIndicator?.id ?? indicatorId}
+                    options={trendIndicatorOptions}
+                    onChange={setTrendIndicator}
+                    placeholder="Choose an indicator…"
+                    searchable
+                    searchPlaceholder="Search indicators…"
+                    className="inline-dropdown trend-indicator-picker"
+                  />
+                  {trendIndicator && trendIndicator.id !== indicatorId ? (
+                    <button type="button" className="link-btn" onClick={() => setTrendIndicator(indicatorId)}>
+                      Use map indicator
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+              {trendIndicator ? (
+                <>
+                  <TrendBlock indicator={trendIndicator} countries={trendCountries} narrow={narrow} />
+                  <ChartExport
+                    item={{
+                      targetId: 'explore-trend',
+                      bundle: 'cartesian',
+                      filename: `worldlens-${trendIndicator.id}-trend`,
+                    }}
+                  />
+                </>
+              ) : null}
               <p className="chart-note muted">
                 Dashed line = median of all economies with a value in each year. Add up to {MAX_TREND_COUNTRIES}{' '}
-                countries to compare with the world median.
+                countries to compare with the world median. The chart shows one indicator at a time; pick another
+                indicator above to change it.
               </p>
-              <Attribution source={indicator.source} />
+              <details className="glossary">
+                <summary>What the lines mean</summary>
+                <dl className="glossary-grid">
+                  <div>
+                    <dt>Dashed line (World median)</dt>
+                    <dd>
+                      The middle value of all economies with data in that year. Half of them are higher and half are
+                      lower.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Line break</dt>
+                    <dd>The country has no value for that year. The value is not zero.</dd>
+                  </div>
+                  <div>
+                    <dt>Unit</dt>
+                    <dd>The unit under each chart title applies to the whole chart.</dd>
+                  </div>
+                </dl>
+              </details>
             </section>
           </div>
+
+          <section className="card numbers-guide" id="numbers-guide" aria-label="What the numbers and symbols mean">
+            <div className="card-head">
+              <h2>What K, M, B — and the other symbols — mean</h2>
+              <span className="pill pill-small">Plain-English guide</span>
+            </div>
+            <p className="muted">
+              WorldLens shortens very large numbers so they fit on charts. The letter simply replaces a lot of
+              zeros — it never changes the real value. For example, <strong>$4.2B</strong> is exactly{' '}
+              <strong>$4,200,000,000</strong>.
+            </p>
+
+            <div className="numbers-guide-grid">
+              <div className="numbers-group">
+                <h3>Big-number shortcuts</h3>
+                <dl>
+                  <div><dt><span className="sym">K</span> Thousand</dt><dd>1,000 — e.g. 12K = 12,000</dd></div>
+                  <div><dt><span className="sym">M</span> Million</dt><dd>1,000,000 — e.g. 3.5M = 3,500,000</dd></div>
+                  <div><dt><span className="sym">B</span> Billion</dt><dd>1,000,000,000 — e.g. $900B = $900,000,000,000</dd></div>
+                  <div><dt><span className="sym">T</span> Trillion</dt><dd>1,000,000,000,000 (a thousand billions)</dd></div>
+                </dl>
+              </div>
+
+              <div className="numbers-group">
+                <h3>Units you will see here</h3>
+                <dl>
+                  <div><dt><span className="sym">US$</span> Current dollars</dt><dd>Money in US dollars, at that year’s prices — not adjusted for inflation. Good for comparing sizes in money terms.</dd></div>
+                  <div><dt><span className="sym">intl. $</span> PPP dollars</dt><dd>“International dollars” remove price differences between countries (PPP = purchasing power parity), so they are better for comparing living standards.</dd></div>
+                  <div><dt><span className="sym">%</span> Percent</dt><dd>Parts out of 100. “% of GDP” means a share of the whole economy; “annual %” means the change over one year (e.g. inflation or population growth).</dd></div>
+                  <div><dt><span className="sym">per capita</span> Per person</dt><dd>The total divided by the number of people, so big and small countries can be compared fairly.</dd></div>
+                  <div><dt><span className="sym">TWh</span> Terawatt-hours</dt><dd>A very large amount of energy/electricity. 1 TWh = 1 billion kWh.</dd></div>
+                  <div><dt><span className="sym">kWh</span> Kilowatt-hours</dt><dd>Energy use per person, e.g. “kWh per person”.</dd></div>
+                  <div><dt><span className="sym">t CO₂</span> Tonnes of CO₂</dt><dd>Tonnes of carbon dioxide emitted per person.</dd></div>
+                  <div><dt><span className="sym">people</span> Head count</dt><dd>Simply the number of people (population).</dd></div>
+                </dl>
+              </div>
+
+              <div className="numbers-group">
+                <h3>Indicator words</h3>
+                <dl>
+                  <div><dt>GDP</dt><dd>Gross domestic product — the total value of everything a country produces in a year.</dd></div>
+                  <div><dt>Inflation (CPI)</dt><dd>How fast everyday prices (consumer price index) rise over a year.</dd></div>
+                  <div><dt>Trade balance</dt><dd>Exports minus imports (not a World Bank series — calculated by WorldLens).</dd></div>
+                  <div><dt>Renewables / low-carbon share</dt><dd>The % of energy or electricity coming from renewable or low-carbon sources.</dd></div>
+                  <div><dt><span className="sym">n/a</span> No data</dt><dd>No value was published for that year. It is <strong>not zero</strong> — grey countries on the map mean “no data”.</dd></div>
+                  <div><dt>Rank 1</dt><dd>The highest value that year. Rank still depends on whether higher or lower is “better” for that indicator.</dd></div>
+                </dl>
+              </div>
+            </div>
+
+            <div className="numbers-current">
+              <strong>For the indicator you are viewing now — {indicator.short_name ?? indicator.name}:</strong>{' '}
+              unit shown on the charts is “{indicator.unit}”.{' '}
+              {indicator.unit.includes('per person') || indicator.unit.includes('per capita')
+                ? '“Per person” means the total has already been divided by population, so countries of different sizes are comparable.'
+                : indicator.unit.startsWith('%') || indicator.unit.includes('%')
+                  ? 'Percentages are shares or yearly changes — always check whether it says “% of GDP”, “% of electricity”, or just “annual %”.'
+                  : indicator.unit === 'people'
+                    ? 'This is a head count of people, shortened with K / M / B when large (e.g. 1.4B = 1.4 billion people).'
+                    : indicator.unit.startsWith('current')
+                      ? 'Current dollars are at that year’s prices and exchange rates; K / M / B / T are just shortened zeros.'
+                      : 'K / M / B / T are shortened zeros (thousand / million / billion / trillion).'}
+            </div>
+          </section>
+
         </>
       )}
     </div>

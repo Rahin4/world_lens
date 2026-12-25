@@ -661,3 +661,994 @@ indicators:
     min_countries: 200
     sources:
       - {source_id: world_bank_wdi, code: SP.POP.GROW}
+
+  # ---------------------------------------------------------------------------
+  # Health & life (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: life_expectancy_years
+    name: Life expectancy at birth (years)
+    short_name: Life expectancy
+    topic: health
+    unit: years
+    value_type: level
+    decimals: 1
+    description: Average number of years a newborn would be expected to live if mortality rates in the given year stayed the same.
+    higher_is_better: true
+    min_value: 0
+    max_value: 120
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.DYN.LE00.IN}
+
+  - id: infant_mortality_per_1000
+    name: Mortality rate, infant (per 1,000 live births)
+    short_name: Infant mortality
+    topic: health
+    unit: per 1,000 births
+    value_type: rate
+    decimals: 1
+    description: Number of infants dying before their first birthday per 1,000 live births.
+    higher_is_better: false
+    min_value: 0
+    max_value: 1000
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.DYN.IMRT.IN}
+
+  - id: under5_mortality_per_1000
+    name: Mortality rate, under-5 (per 1,000 live births)
+    short_name: Under-5 mortality
+    topic: health
+    unit: per 1,000 births
+    value_type: rate
+    decimals: 1
+    description: Probability of dying by age 5 per 1,000 live births.
+    higher_is_better: false
+    min_value: 0
+    max_value: 1500
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SH.DYN.MORT}
+
+  - id: maternal_mortality_per_100k
+    name: Maternal mortality ratio (per 100,000 live births)
+    short_name: Maternal mortality
+    topic: health
+    unit: per 100,000 births
+    value_type: rate
+    decimals: 0
+    description: Annual number of female deaths from pregnancy-related causes per 100,000 live births (modelled estimate).
+    coverage_note: Modelled estimates are published every few years, so recent years can be sparse.
+    higher_is_better: false
+    max_lag_years: 6
+    min_value: 0
+    max_value: 20000
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SH.STA.MMRT}
+
+  - id: fertility_rate
+    name: Fertility rate, total (births per woman)
+    short_name: Fertility rate
+    topic: health
+    unit: births per woman
+    value_type: rate
+    decimals: 2
+    description: Average number of children a woman would have over her lifetime given current fertility rates.
+    min_value: 0
+    max_value: 20
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.DYN.TFRT.IN}
+
+  - id: health_spending_pct_gdp
+    name: Current health expenditure (% of GDP)
+    short_name: Health spending (% GDP)
+    topic: health
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Total health expenditure (public and private) as a share of GDP.
+    coverage_note: Published with a lag of about two years, so the latest year currently has partial coverage.
+    max_lag_years: 4
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SH.XPD.CHEX.GD.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Poverty & inequality (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: poverty_300_pct
+    name: Poverty headcount at $2.15 a day (2017 PPP) (% of population)
+    short_name: Poverty ($2.15/day)
+    topic: poverty
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population living on less than $2.15 a day (2017 PPP), the international extreme poverty line.
+    coverage_note: Poverty is measured from household surveys, so years are sparse and uneven; the map falls back to each country's most recent survey year.
+    higher_is_better: false
+    max_lag_years: 12
+    min_value: 0
+    max_value: 100
+    min_countries: 100
+    sources:
+      - {source_id: world_bank_wdi, code: SI.POV.DDAY}
+
+  - id: poverty_365_pct
+    name: Poverty headcount at $3.65 a day (2017 PPP) (% of population)
+    short_name: Poverty ($3.65/day)
+    topic: poverty
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population living on less than $3.65 a day (2017 PPP), the typical poverty line for lower-middle-income economies.
+    coverage_note: Poverty is measured from household surveys, so years are sparse and uneven.
+    higher_is_better: false
+    max_lag_years: 12
+    min_value: 0
+    max_value: 100
+    min_countries: 100
+    sources:
+      - {source_id: world_bank_wdi, code: SI.POV.LMIC}
+
+  - id: poverty_685_pct
+    name: Poverty headcount at $6.85 a day (2017 PPP) (% of population)
+    short_name: Poverty ($6.85/day)
+    topic: poverty
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population living on less than $6.85 a day (2017 PPP), the typical poverty line for upper-middle-income economies.
+    coverage_note: Poverty is measured from household surveys, so years are sparse and uneven.
+    higher_is_better: false
+    max_lag_years: 12
+    min_value: 0
+    max_value: 100
+    min_countries: 100
+    sources:
+      - {source_id: world_bank_wdi, code: SI.POV.UMIC}
+
+  - id: gini_index
+    name: Gini index
+    short_name: Gini index
+    topic: poverty
+    unit: index (0-100)
+    value_type: index
+    decimals: 1
+    description: Inequality of income distribution - 0 means perfect equality, 100 means one person has all the income.
+    coverage_note: Measured from household surveys, so years are sparse and uneven.
+    higher_is_better: false
+    max_lag_years: 12
+    min_value: 0
+    max_value: 100
+    min_countries: 100
+    sources:
+      - {source_id: world_bank_wdi, code: SI.POV.GINI}
+
+  # ---------------------------------------------------------------------------
+  # Jobs, education & digital (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: unemployment_pct
+    name: Unemployment, total (% of labour force, modelled ILO estimate)
+    short_name: Unemployment
+    topic: jobs_education
+    unit: "% of labour force"
+    value_type: share
+    decimals: 1
+    description: Share of the labour force without work but available for and seeking employment (modelled ILO estimate).
+    higher_is_better: false
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SL.UEM.TOTL.ZS}
+
+  - id: secondary_enrollment_pct
+    name: School enrollment, secondary (% gross)
+    short_name: Secondary enrollment
+    topic: jobs_education
+    unit: "% gross enrollment"
+    value_type: share
+    decimals: 1
+    description: Gross secondary school enrollment as a share of the secondary-school-age population (can exceed 100% due to repeaters and over-age students).
+    coverage_note: Gross enrollment can exceed 100% because it counts over-age students and repeaters.
+    higher_is_better: true
+    min_value: 0
+    max_value: 300
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SE.SEC.ENRR}
+
+  - id: tertiary_enrollment_pct
+    name: School enrollment, tertiary (% gross)
+    short_name: Tertiary enrollment
+    topic: jobs_education
+    unit: "% gross enrollment"
+    value_type: share
+    decimals: 1
+    description: Gross tertiary enrollment (university and college) as a share of the tertiary-age population (can exceed 100%).
+    coverage_note: Gross enrollment can exceed 100% because it counts over-age students and repeaters.
+    higher_is_better: true
+    min_value: 0
+    max_value: 300
+    min_countries: 120
+    sources:
+      - {source_id: world_bank_wdi, code: SE.TER.ENRR}
+
+  - id: internet_users_pct
+    name: Individuals using the Internet (% of population)
+    short_name: Internet users
+    topic: jobs_education
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of individuals who used the internet in the last three months.
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: IT.NET.USER.ZS}
+
+  - id: mobile_subscriptions_per100
+    name: Mobile cellular subscriptions (per 100 people)
+    short_name: Mobile subscriptions
+    topic: jobs_education
+    unit: per 100 people
+    value_type: rate
+    decimals: 1
+    description: Mobile cellular telephone subscriptions per 100 people (can exceed 100 where people hold multiple SIMs).
+    coverage_note: Values can exceed 100 because one person can hold several subscriptions.
+    min_value: 0
+    max_value: 2000
+    min_countries: 140
+    sources:
+      - {source_id: world_bank_wdi, code: IT.CEL.SETS.P2}
+
+  # ---------------------------------------------------------------------------
+  # People & cities (World Bank WDI, topic: context)
+  # ---------------------------------------------------------------------------
+  - id: urban_population_pct
+    name: Urban population (% of total)
+    short_name: Urban population
+    topic: context
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population living in urban areas (national definitions vary).
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.URB.TOTL.IN.ZS}
+
+  - id: population_density
+    name: Population density (people per sq. km of land area)
+    short_name: Population density
+    topic: context
+    unit: people per km2
+    value_type: level
+    decimals: 1
+    description: Midyear population divided by land area in square kilometres.
+    min_value: 0
+    max_value: 100000
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: EN.POP.DNST}
+
+  - id: share_age_65plus_pct
+    name: Population ages 65 and above (% of total)
+    short_name: Age 65+ share
+    topic: context
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population aged 65 or older.
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.POP.65UP.TO.ZS}
+
+  - id: share_age_0_14_pct
+    name: Population ages 0-14 (% of total)
+    short_name: Age 0-14 share
+    topic: context
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population aged 0 to 14.
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.POP.0014.TO.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Money, trade goods & economy structure (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: gni_per_capita_usd
+    name: GNI per capita, Atlas method (current US$)
+    short_name: GNI per capita
+    topic: gdp
+    unit: current US$ per person
+    value_type: per_capita
+    decimals: 0
+    description: Gross national income per person, converted with the World Bank Atlas method.
+    min_value: 0
+    max_value: 1.0e6
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GNP.PCAP.CD}
+
+  - id: fdi_inflows_usd
+    name: Foreign direct investment, net inflows (current US$)
+    short_name: FDI inflows
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Net inflows of investment to acquire a lasting management interest in an enterprise operating in the economy.
+    min_value: -1.0e14
+    max_value: 1.0e14
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: BX.KLT.DINV.CD.WD}
+
+  - id: fdi_inflows_pct_gdp
+    name: Foreign direct investment, net inflows (% of GDP)
+    short_name: FDI (% of GDP)
+    topic: trade
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Net FDI inflows as a share of GDP.
+    min_value: -2000
+    max_value: 2000
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: BX.KLT.DINV.WD.GD.ZS}
+
+  - id: total_reserves_usd
+    name: Total reserves (includes gold, current US$)
+    short_name: Total reserves
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Central bank reserves of foreign currency, gold, SDRs and IMF reserve position, in current US dollars.
+    min_value: -1.0e9
+    max_value: 1.0e14
+    min_countries: 120
+    sources:
+      - {source_id: world_bank_wdi, code: FI.RES.TOTL.CD}
+
+  - id: merchandise_exports_usd
+    name: Merchandise exports (current US$, customs basis)
+    short_name: Merchandise exports
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Goods exports on a customs basis (fob), in current US dollars. Narrower than goods-and-services exports.
+    min_value: 0
+    max_value: 1.0e14
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: TX.VAL.MRCH.CD.WT}
+
+  - id: merchandise_imports_usd
+    name: Merchandise imports (current US$, customs basis)
+    short_name: Merchandise imports
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Goods imports on a customs basis (cif), in current US dollars. Narrower than goods-and-services imports.
+    min_value: 0
+    max_value: 1.0e14
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: TM.VAL.MRCH.CD.WT}
+
+  - id: agriculture_share_gdp_pct
+    name: Agriculture, forestry and fishing, value added (% of GDP)
+    short_name: Agriculture (% of GDP)
+    topic: gdp
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Value added by agriculture, forestry and fishing as a share of GDP.
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: NV.AGR.TOTL.ZS}
+
+  - id: industry_share_gdp_pct
+    name: Industry (including construction), value added (% of GDP)
+    short_name: Industry (% of GDP)
+    topic: gdp
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Value added by industry including construction as a share of GDP.
+    min_value: 0
+    max_value: 200
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: NV.IND.TOTL.ZS}
+
+  - id: services_share_gdp_pct
+    name: Services, value added (% of GDP)
+    short_name: Services (% of GDP)
+    topic: gdp
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Value added by services as a share of GDP.
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: NV.SRV.TOTL.ZS}
+
+  - id: manufacturing_share_gdp_pct
+    name: Manufacturing, value added (% of GDP)
+    short_name: Manufacturing (% of GDP)
+    topic: gdp
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Value added by manufacturing as a share of GDP.
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: NV.IND.MANF.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Land, forests & air (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: forest_area_pct_land
+    name: Forest area (% of land area)
+    short_name: Forest area
+    topic: context
+    unit: "% of land area"
+    value_type: share
+    decimals: 1
+    description: Share of land area covered by forest (FAO-based estimates, updated every five years).
+    coverage_note: Forest shares are updated every five years by the FAO; interpolate between those years for trends.
+    max_lag_years: 4
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: AG.LND.FRST.ZS}
+
+  - id: arable_land_pct_land
+    name: Arable land (% of land area)
+    short_name: Arable land
+    topic: context
+    unit: "% of land area"
+    value_type: share
+    decimals: 1
+    description: Share of land area under temporary crops, orchards and fallow land.
+    max_lag_years: 4
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: AG.LND.ARBL.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Climate & total emissions (Our World in Data / Global Carbon Project)
+  # ---------------------------------------------------------------------------
+  - id: co2_total_mt
+    name: CO2 emissions, total
+    short_name: CO2 emissions (total)
+    topic: context
+    unit: Mt CO2
+    value_type: level
+    decimals: 1
+    description: Annual carbon dioxide emissions from fossil fuels and industry, in million tonnes. Land-use change emissions are not included.
+    higher_is_better: false
+    min_value: 0
+    max_value: 1.0e7
+    min_countries: 190
+    sources:
+      - {source_id: owid_co2, code: co2}
+
+  - id: co2_including_luc_per_capita
+    name: CO2 emissions including land-use change, per capita
+    short_name: CO2 incl. land use, per capita
+    topic: context
+    unit: t CO2 per person
+    value_type: per_capita
+    decimals: 1
+    description: Carbon dioxide emissions per person including land-use change and forestry, in tonnes. Can be slightly negative in years when forests absorb more CO2 than a country emits (net sink).
+    higher_is_better: false
+    min_value: -100
+    max_value: 5000
+    min_countries: 180
+    sources:
+      - {source_id: owid_co2, code: co2_including_luc_per_capita}
+
+  - id: methane_total_mt
+    name: Methane emissions, total
+    short_name: Methane emissions
+    topic: context
+    unit: Mt CO2e
+    value_type: level
+    decimals: 1
+    description: Annual methane emissions expressed in CO2-equivalent million tonnes (GWP100).
+    higher_is_better: false
+    min_value: 0
+    max_value: 1.0e8
+    min_countries: 180
+    sources:
+      - {source_id: owid_co2, code: methane}
+
+  - id: total_ghg_mt
+    name: Greenhouse gas emissions, total (excluding land use)
+    short_name: GHG emissions (total)
+    topic: context
+    unit: Mt CO2e
+    value_type: level
+    decimals: 1
+    description: Total greenhouse gas emissions excluding land-use change and forestry, in CO2-equivalent million tonnes.
+    higher_is_better: false
+    min_value: 0
+    max_value: 1.0e9
+    min_countries: 180
+    sources:
+      - {source_id: owid_co2, code: total_ghg_excluding_lucf}
+
+  - id: temperature_change_from_ghg
+    name: Contribution to temperature change from greenhouse gases
+    short_name: Warming contribution (GHG)
+    topic: context
+    unit: degrees C
+    value_type: level
+    decimals: 3
+    description: Estimated contribution of this country's cumulative greenhouse gas emissions to global surface temperature change, in degrees Celsius.
+    coverage_note: Cumulative contribution since 1850; small for most countries and exactly zero for many.
+    min_value: -1
+    max_value: 5
+    min_countries: 100
+    sources:
+      - {source_id: owid_co2, code: temperature_change_from_ghg}
+
+  # ---------------------------------------------------------------------------
+  # Energy & electricity access (World Bank WDI / OWID)
+  # ---------------------------------------------------------------------------
+  - id: access_electricity_pct
+    name: Access to electricity (% of population)
+    short_name: Electricity access
+    topic: energy
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population with access to electricity.
+    higher_is_better: true
+    max_lag_years: 4
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: EG.ELC.ACCS.ZS}
+
+  - id: renewable_energy_share_final_pct
+    name: Renewable energy consumption (% of total final energy consumption)
+    short_name: Renewables (% of final energy)
+    topic: energy
+    unit: "% of final consumption"
+    value_type: share
+    decimals: 1
+    description: Share of renewables in total final energy consumption (includes clean-cooking fuels that count as renewable in this series).
+    coverage_note: Latest year is 2022 in the current vintage (published with a long lag).
+    higher_is_better: true
+    max_lag_years: 6
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: EG.FEC.RNEW.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Jobs, gender & work (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: female_employment_pct
+    name: Employment to population ratio, female (% of female population ages 15+)
+    short_name: Female employment rate
+    topic: jobs_education
+    unit: "% of female population"
+    value_type: share
+    decimals: 1
+    description: Share of working-age women who are employed.
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SL.EMP.TOTL.SP.FE.ZS}
+
+  - id: female_labor_force_pct
+    name: Labor force participation rate, female (% of female population ages 15+)
+    short_name: Female labor participation
+    topic: jobs_education
+    unit: "% of female population"
+    value_type: share
+    decimals: 1
+    description: Share of working-age women employed or actively looking for work.
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SL.TLF.CACT.FE.ZS}
+
+  - id: vulnerable_employment_pct
+    name: Vulnerable employment (% of total employment)
+    short_name: Vulnerable jobs
+    topic: jobs_education
+    unit: "% of employment"
+    value_type: share
+    decimals: 1
+    description: Share of workers in own-account or unpaid family work, which usually means less job security and income protection.
+    higher_is_better: false
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SL.EMP.VULN.ZS}
+
+  - id: education_spending_pct_gdp
+    name: Government expenditure on education (% of GDP)
+    short_name: Education spending (% GDP)
+    topic: jobs_education
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Public spending on education institutions as a share of GDP.
+    coverage_note: Education budgets are published with a long lag; the latest years usually cover fewer countries.
+    max_lag_years: 8
+    min_value: 0
+    max_value: 50
+    min_countries: 120
+    sources:
+      - {source_id: world_bank_wdi, code: SE.XPD.TOTL.GD.ZS}
+
+  - id: adult_literacy_pct
+    name: Literacy rate, adult total (% of people ages 15 and above)
+    short_name: Adult literacy
+    topic: jobs_education
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of adults who can read and write a short simple statement about everyday life.
+    coverage_note: Literacy is measured in censuses and surveys, so many countries report only every few years.
+    max_lag_years: 6
+    higher_is_better: true
+    min_value: 0
+    max_value: 100
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SE.ADT.LITR.ZS}
+
+  - id: broadband_subscriptions_per100
+    name: Fixed broadband subscriptions (per 100 people)
+    short_name: Broadband subscriptions
+    topic: jobs_education
+    unit: per 100 people
+    value_type: per_capita
+    decimals: 1
+    description: Fixed broadband subscriptions per 100 people, a rough measure of home and office internet capacity.
+    min_value: 0
+    max_value: 400
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: IT.NET.BBND.P2}
+
+  # ---------------------------------------------------------------------------
+  # Health depth: disease, prevention & care capacity (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: hiv_incidence_per1000
+    name: Incidence of HIV, all (per 1,000 uninfected population)
+    short_name: New HIV cases
+    topic: health
+    unit: per 1,000 people
+    value_type: level
+    decimals: 2
+    description: Estimated new HIV infections per 1,000 uninfected people.
+    higher_is_better: false
+    coverage_note: Modelled estimates; small countries and many high-income countries publish only occasional values.
+    max_lag_years: 3
+    min_value: 0
+    max_value: 50
+    min_countries: 130
+    sources:
+      - {source_id: world_bank_wdi, code: SH.HIV.INCD.TL.P3}
+
+  - id: tb_incidence_per100k
+    name: Incidence of tuberculosis (per 100,000 people)
+    short_name: TB incidence
+    topic: health
+    unit: per 100,000 people
+    value_type: level
+    decimals: 0
+    description: Estimated new tuberculosis cases per 100,000 people.
+    higher_is_better: false
+    max_lag_years: 4
+    min_value: 0
+    max_value: 3000
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SH.TBS.INCD}
+
+  - id: immunization_dpt_pct
+    name: Immunization, DPT (% of children ages 12-23 months)
+    short_name: DPT immunization
+    topic: health
+    unit: "% of children"
+    value_type: share
+    decimals: 0
+    description: Share of one-year-old children immunized against diphtheria, pertussis (whooping cough) and tetanus.
+    higher_is_better: true
+    max_lag_years: 4
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SH.IMM.IDPT}
+
+  - id: immunization_measles_pct
+    name: Immunization, measles (% of children ages 12-23 months)
+    short_name: Measles immunization
+    topic: health
+    unit: "% of children"
+    value_type: share
+    decimals: 0
+    description: Share of one-year-old children immunized against measles.
+    higher_is_better: true
+    max_lag_years: 4
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SH.IMM.MEAS}
+
+  - id: oop_health_spending_pct
+    name: Out-of-pocket health expenditure (% of current health expenditure)
+    short_name: Out-of-pocket health pay
+    topic: health
+    unit: "% of health spending"
+    value_type: share
+    decimals: 1
+    description: Share of health spending paid directly by households out of pocket. High shares usually mean weaker financial protection.
+    higher_is_better: false
+    max_lag_years: 4
+    min_value: 0
+    max_value: 95
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: SH.XPD.OOPC.CH.ZS}
+
+  - id: govt_health_spending_pct_gdp
+    name: Domestic government health expenditure (% of GDP)
+    short_name: Government health (% GDP)
+    topic: health
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Public health spending from domestic government sources as a share of GDP.
+    max_lag_years: 4
+    min_value: 0
+    max_value: 25
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: SH.XPD.GHED.GD.ZS}
+
+  - id: hospital_beds_per1000
+    name: Hospital beds (per 1,000 people)
+    short_name: Hospital beds
+    topic: health
+    unit: per 1,000 people
+    value_type: level
+    decimals: 1
+    description: Inpatient beds available in public and private hospitals per 1,000 people.
+    coverage_note: Bed counts are updated infrequently in many countries.
+    max_lag_years: 5
+    min_value: 0
+    max_value: 50
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SH.MED.BEDS.ZS}
+
+  - id: physicians_per1000
+    name: Physicians (per 1,000 people)
+    short_name: Doctors per 1,000
+    topic: health
+    unit: per 1,000 people
+    value_type: level
+    decimals: 2
+    description: Practising physicians per 1,000 people.
+    coverage_note: Workforce counts are updated infrequently in many countries.
+    max_lag_years: 5
+    min_value: 0
+    max_value: 15
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: SH.MED.PHYS.ZS}
+
+  # ---------------------------------------------------------------------------
+  # Income distribution, services trade, debt & constant-price GDP (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: income_share_bottom20_pct
+    name: Income share held by lowest 20%
+    short_name: Lowest 20% income share
+    topic: poverty
+    unit: "% of income"
+    value_type: share
+    decimals: 1
+    description: Share of total household income (or consumption) received by the poorest fifth of the population.
+    coverage_note: Household-survey based; available only in survey years for most countries.
+    max_lag_years: 10
+    min_value: 0
+    max_value: 25
+    min_countries: 80
+    sources:
+      - {source_id: world_bank_wdi, code: SI.DST.FRST.20}
+
+  - id: resources_balance_pct_gdp
+    name: External balance on goods and services (% of GDP)
+    short_name: Goods & services balance
+    topic: trade
+    unit: "% of GDP"
+    value_type: share
+    decimals: 1
+    description: Exports minus imports of goods and services as a share of GDP, before primary and secondary income flows.
+    min_value: -200
+    max_value: 200
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: NE.RSB.GNFS.ZS}
+
+  - id: services_exports_usd
+    name: Services exports (BoP, current US$)
+    short_name: Services exports
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Exports of services (transport, travel, finance, digital and other services) on a balance-of-payments basis.
+    min_value: 0
+    max_value: 1.0e14
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: BX.GSR.TOTL.CD}
+
+  - id: services_imports_usd
+    name: Services imports (BoP, current US$)
+    short_name: Services imports
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Imports of services on a balance-of-payments basis.
+    min_value: 0
+    max_value: 1.0e14
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: BM.GSR.TOTL.CD}
+
+  - id: external_debt_stocks_usd
+    name: External debt stocks, total (current US$)
+    short_name: External debt
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Total external debt owed to nonresidents (public, publicly guaranteed and private nonguaranteed), in current US dollars.
+    min_value: -1.0e9
+    max_value: 1.0e14
+    min_countries: 120
+    sources:
+      - {source_id: world_bank_wdi, code: DT.DOD.DECT.CD}
+
+  - id: current_account_balance_usd
+    name: Current account balance (BoP, current US$)
+    short_name: Current account (US$)
+    topic: trade
+    unit: current US$
+    value_type: level
+    decimals: 0
+    description: Current account balance in US dollars (goods, services, primary income and transfers combined).
+    min_value: -1.0e14
+    max_value: 1.0e14
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: BN.CAB.XOKA.CD}
+
+  - id: gdp_per_capita_constant_usd
+    name: GDP per capita (constant 2015 US$)
+    short_name: GDP per capita (inflation-adj.)
+    topic: gdp
+    unit: constant 2015 US$ per person
+    value_type: per_capita
+    decimals: 0
+    description: GDP per person in constant 2015 US dollars, so long-run growth comparisons are not distorted by inflation or exchange-rate moves.
+    min_value: 0
+    max_value: 5.0e5
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: NY.GDP.PCAP.KD}
+
+  - id: working_age_share_pct
+    name: Population ages 15-64 (% of total population)
+    short_name: Working-age share
+    topic: context
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population of traditional working age (15-64).
+    min_value: 0
+    max_value: 100
+    min_countries: 180
+    sources:
+      - {source_id: world_bank_wdi, code: SP.POP.1564.TO.ZS}
+
+  - id: land_area_sqkm
+    name: Land area (sq. km)
+    short_name: Land area
+    topic: context
+    unit: sq. km
+    value_type: level
+    decimals: 0
+    description: Land area in square kilometres, excluding inland water bodies.
+    coverage_note: Land area changes only when borders or coastlines are revised; values are near-constant over time.
+    max_lag_years: 4
+    min_value: 0
+    max_value: 2.0e8
+    min_countries: 200
+    sources:
+      - {source_id: world_bank_wdi, code: AG.SRF.TOTL.K2}
+
+  - id: electric_power_use_kwh
+    name: Electric power consumption (kWh per capita)
+    short_name: Electricity use per person
+    topic: energy
+    unit: kWh per person
+    value_type: level
+    decimals: 0
+    description: Electricity consumption per person, in kilowatt-hours.
+    coverage_note: This World Bank series has not been updated since 2015 in the current vintage; treat recent years with care.
+    max_lag_years: 12
+    min_value: 0
+    max_value: 100000
+    min_countries: 150
+    sources:
+      - {source_id: world_bank_wdi, code: EG.USE.ELEC.KH.PC}
+
+  # ---------------------------------------------------------------------------
+  # Clean fuels & sanitation-adjacent access (World Bank WDI)
+  # ---------------------------------------------------------------------------
+  - id: clean_fuels_pct
+    name: Clean fuels and technologies (% of population)
+    short_name: Clean cooking fuels
+    topic: energy
+    unit: "% of population"
+    value_type: share
+    decimals: 1
+    description: Share of the population primarily using clean fuels and technologies for cooking, heating and lighting.
+    higher_is_better: true
+    coverage_note: Modelled from household surveys; published with a lag of several years.
+    max_lag_years: 6
+    min_value: 0
+    max_value: 100
+    min_countries: 170
+    sources:
+      - {source_id: world_bank_wdi, code: EG.CFT.ACCS.ZS}
+

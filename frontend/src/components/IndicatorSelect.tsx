@@ -1,15 +1,19 @@
 import type { IndicatorSummary, Topic } from '../api/client';
+import { Dropdown, type DropdownOption } from './Dropdown';
 
-const TOPIC_ORDER: Topic[] = ['gdp', 'inflation', 'trade', 'energy', 'context'];
+const TOPIC_ORDER: Topic[] = ['gdp', 'inflation', 'trade', 'energy', 'context', 'health', 'poverty', 'jobs_education'];
 const TOPIC_LABELS: Record<Topic, string> = {
   gdp: 'GDP',
   inflation: 'Inflation',
   trade: 'Trade',
   energy: 'Energy',
   context: 'Context',
+  health: 'Health & life',
+  poverty: 'Poverty & inequality',
+  jobs_education: 'Jobs, education & digital',
 };
 
-/** Grouped indicator dropdown (by topic). */
+/** Grouped, searchable indicator dropdown (by topic, alphabetical inside each topic). */
 export function IndicatorSelect({
   indicators,
   value,
@@ -25,26 +29,22 @@ export function IndicatorSelect({
   label: string;
   exclude?: string[];
 }) {
+  const options: DropdownOption[] = TOPIC_ORDER.flatMap((topic) =>
+    indicators
+      .filter((ind) => ind.topic === topic && !(exclude ?? []).includes(ind.id))
+      .map((ind) => ({ value: ind.id, label: ind.short_name ?? ind.name, group: TOPIC_LABELS[topic], hint: ind.unit }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  );
+
   return (
-    <span className="select-wrap">
-      <label className="sr-only" htmlFor={id}>
-        {label}
-      </label>
-      <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-        {TOPIC_ORDER.map((topic) => {
-          const items = indicators.filter((ind) => ind.topic === topic && !(exclude ?? []).includes(ind.id));
-          if (items.length === 0) return null;
-          return (
-            <optgroup key={topic} label={TOPIC_LABELS[topic]}>
-              {items.map((ind) => (
-                <option key={ind.id} value={ind.id}>
-                  {ind.short_name ?? ind.name}
-                </option>
-              ))}
-            </optgroup>
-          );
-        })}
-      </select>
-    </span>
+    <Dropdown
+      id={id}
+      label={label}
+      value={value}
+      options={options}
+      onChange={onChange}
+      searchable
+      searchPlaceholder="Search indicators…"
+    />
   );
 }

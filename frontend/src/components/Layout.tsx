@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { SearchBox } from './SearchBox';
+import { Logo } from './Logo';
 import { useTheme } from '../lib/theme-context';
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -13,9 +14,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="brand" aria-label="WorldLens home">
-            <span className="brand-mark" aria-hidden="true">
-              ◍
-            </span>
+            <Logo size={26} />
             WorldLens
           </Link>
           <nav className="nav" aria-label="Main">
@@ -25,6 +24,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/compare">Compare</NavLink>
             <NavLink to="/library">Data library</NavLink>
             <NavLink to="/sources">Sources &amp; about</NavLink>
+            <NavLink to="/contact">Contact</NavLink>
           </nav>
           <div className="topbar-tools">
             <SearchBox />
@@ -35,7 +35,7 @@ export function Layout({ children }: { children: ReactNode }) {
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               title={isDark ? 'Light theme' : 'Dark theme'}
             >
-              {isDark ? '☀' : '☾'}
+              {isDark ? '\u2600' : '\u263e'}
             </button>
           </div>
         </div>
@@ -44,21 +44,50 @@ export function Layout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="footer">
-        <div className="footer-inner">
-          <p>
-            WorldLens makes open economic, energy, and climate data easy to explore. Data from the World Bank World
-            Development Indicators and Our World in Data, licensed under CC BY 4.0. Read the{' '}
-            <Link to="/sources">sources and method</Link> for attribution and limits.
-          </p>
-          <p className="footer-links">
-            <a href="/docs" target="_blank" rel="noreferrer">
-              API docs
+        <div className="footer-inner footer-grid">
+          <div className="footer-brand">
+            <Link to="/" className="footer-brand-name" aria-label="WorldLens home">
+              <Logo size={26} /> WorldLens
+            </Link>
+            <p className="footer-tagline">
+              Open economic, energy and climate data for about 235 economies — as maps, rankings and trends you can
+              actually read. Data from the World Bank and Our World in Data, CC BY 4.0.
+            </p>
+            <a className="footer-github" href="https://rahin4.github.io/" target="_blank" rel="noreferrer">
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0-3.07-1.87-3.75-3.65-3.95.29-.25.54-.73.54-1.48 0-.33-.01-.6-.01-.68.97-.11 2.05-.48 2.05-2.21 0-.49-.07-.89-.17-1.27.58-.13 1.27-.32 1.81-.6z"/>
+              </svg>
+              rahin4.github.io
             </a>
-            <span aria-hidden="true">·</span>
-            <a href="/api/v1/health" target="_blank" rel="noreferrer">
-              Data status (JSON)
-            </a>
-          </p>
+          </div>
+          <nav className="footer-col" aria-label="Explore WorldLens">
+            <h3>Explore</h3>
+            <NavLink to="/" end className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>🗪 Map &amp; trends</NavLink>
+            <NavLink to="/compare" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>📊 Compare countries</NavLink>
+            <NavLink to="/library" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>🗂 Data library</NavLink>
+            <NavLink to="/sources" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>📚 Sources &amp; about</NavLink>
+            <NavLink to="/contact" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>✉ Contact</NavLink>
+          </nav>
+          <div className="footer-col">
+            <h3>Data &amp; developers</h3>
+            <a href="/docs" target="_blank" rel="noreferrer">API documentation</a>
+            <a href="/api/v1/health" target="_blank" rel="noreferrer">Data status (JSON)</a>
+            <a href="https://rahin4.github.io/" target="_blank" rel="noreferrer">GitHub — rahin4.github.io</a>
+            <Link to="/sources">Attribution &amp; licenses (CC BY 4.0)</Link>
+          </div>
+          <div className="footer-col">
+            <h3>Good to know</h3>
+            <p className="footer-note">Grey on the map means “no data that year” — never zero.</p>
+            <p className="footer-note">Every chart and download carries its source and license.</p>
+            <p className="footer-note">A product of Need Systems.</p>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} WorldLens · Need Systems</span>
+          <span className="footer-bottom-links">
+            <Link to="/sources">Sources &amp; method</Link>
+            <a href="https://rahin4.github.io/" target="_blank" rel="noreferrer">GitHub ↗</a>
+          </span>
         </div>
       </footer>
     </div>

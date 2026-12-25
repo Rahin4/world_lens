@@ -12,7 +12,7 @@ from typing import Any
 
 import duckdb
 
-from app.catalogue import Catalogue, IndicatorDef, SourceDef
+from app.catalogue import Catalogue, CatalogueError, IndicatorDef, SourceDef
 
 # The default map year is the newest year where at least this share of an
 # indicator's economies has a value (same rule the validation warning uses).
@@ -21,17 +21,6 @@ DEFAULT_YEAR_RATIO = 0.6
 
 def _placeholders(items: list[Any]) -> str:
     return ", ".join("?" for _ in items)
-
-
-def _parse_list(raw: str | None) -> list[str]:
-    if not raw:
-        return []
-    seen: list[str] = []
-    for part in raw.split(","):
-        item = part.strip()
-        if item and item not in seen:
-            seen.append(item)
-    return seen
 
 
 def source_dict(source: SourceDef) -> dict[str, Any]:
@@ -70,21 +59,17 @@ def _indicator_summary(catalogue: Catalogue, indicator: IndicatorDef) -> dict[st
 def _coverage_map(con: duckdb.DuckDBPyConnection) -> dict[str, dict[str, Any]]:
     rows = con.execute(
         """
-        SELECT indicator_id, source_id, observations, countries, first_year, latest_year,
-               latest_year_countries, min_value, max_value
+        SELECT indicator_id, observations, countries, first_year, latest_year, latest_year_countries
         FROM v_indicator_coverage
         """
     ).fetchall()
     return {
         row[0]: {
-            "source_id": row[1],
-            "observations": int(row[2] or 0),
-            "countries": int(row[3] or 0),
-            "first_year": row[4],
-            "latest_year": row[5],
-            "latest_year_countries": row[6],
-            "min_value": row[7],
-            "max_value": row[8],
+            "observations": int(row[1] or 0),
+            "countries": int(row[2] or 0),
+            "first_year": row[3],
+            "latest_year": row[4],
+            "latest_year_countries": row[5],
         }
         for row in rows
     }
@@ -153,12 +138,21 @@ def list_indicators(
                 "latest_year_countries": stats.get("latest_year_countries"),
                 "default_year": default_year_for(counts, total_countries),
                 "years": [year for year, _ in counts],
-                "coverage_by_year": [[year, n] for year, n in counts],
             }
         )
+    topic_names = {
+        "gdp": "GDP",
+        "inflation": "Inflation",
+        "trade": "Trade",
+        "energy": "Energy",
+        "context": "Context",
+        "health": "Health & life",
+        "poverty": "Poverty & inequality",
+        "jobs_education": "Jobs, education & digital",
+    }
     topics = [
-        {"id": topic_id, "name": topic_id.capitalize(), "count": topic_counts.get(topic_id, 0)}
-        for topic_id in ("gdp", "inflation", "trade", "energy", "context")
+        {"id": topic_id, "name": topic_names[topic_id], "count": topic_counts.get(topic_id, 0)}
+        for topic_id in ("gdp", "inflation", "trade", "energy", "context", "health", "poverty", "jobs_education")
     ]
     return {"indicators": indicators, "topics": topics}
 
@@ -195,7 +189,7 @@ def list_sources(catalogue: Catalogue) -> dict[str, Any]:
 def _require_indicator(catalogue: Catalogue, indicator_id: str) -> IndicatorDef:
     try:
         return catalogue.indicator(indicator_id)
-    except Exception as exc:  # CatalogueError
+    except CatalogueError as exc:
         raise KeyError(indicator_id) from exc
 
 
@@ -217,7 +211,6 @@ def _indicator_year_info(con: duckdb.DuckDBPyConnection, indicator_id: str) -> d
         "latest_year": counts[-1][0] if counts else None,
         "default_year": default_year_for(counts, total),
         "years": [year for year, _ in counts],
-        "coverage_by_year": [[year, n] for year, n in counts],
         "countries": total,
     }
 
@@ -259,13 +252,11 @@ def map_data(
     return {
         **_meta_for_indicator(catalogue, indicator),
         "year": year,
-        "requested_year": year,
         "first_year": info["first_year"],
         "latest_year": info["latest_year"],
         "default_year": info["default_year"],
         "years": info["years"],
         "countries": info["countries"],
-        "coverage_by_year": info["coverage_by_year"],
         "stats": stats,
         "values": values,
     }
@@ -470,7 +461,6 @@ def compare_data(
     ).fetchall()
     names = {row[0]: row[1] for row in country_rows}
 
-    year_info: dict[str, dict[str, Any]] = {}
     rows_out: list[dict[str, Any]] = []
     series_out: list[dict[str, Any]] = []
     target_years: dict[str, int] = {}
@@ -482,7 +472,6 @@ def compare_data(
             target_years[indicator.id] = 0
             continue
         target_years[indicator.id] = target_year
-        year_info[indicator.id] = {"target_year": target_year, **info}
 
         picked = con.execute(
             f"""
@@ -512,9 +501,6 @@ def compare_data(
             """,
             [indicator.id, *countries, int(target_year), indicator.id, indicator.id],
         ).fetchall()
-        if year is not None and not picked:
-            # Requested year has no data at or before it for these countries: retry with latest.
-            pass
         for iso3, obs_year, value, rank_desc, peers in picked:
             rows_out.append(
                 {
@@ -556,6 +542,61 @@ def compare_data(
         "countries": [{"iso3": c, "name": names.get(c, c)} for c in countries],
         "rows": rows_out,
         "series": series_out,
+    }
+
+
+GROUP_FIELDS = {"region": "c.region", "income": "c.income_level"}
+
+
+def group_compare(
+    con: duckdb.DuckDBPyConnection,
+    catalogue: Catalogue,
+    indicator_id: str,
+    *,
+    group_by: str = "region",
+    year: int | None = None,
+) -> dict[str, Any]:
+    """Median of an indicator per region or income group, for every year."""
+    indicator = _require_indicator(catalogue, indicator_id)
+    field = GROUP_FIELDS.get(group_by)
+    if field is None:
+        raise ValueError("group_by must be 'region' or 'income'")
+    info = _indicator_year_info(con, indicator_id)
+    target_year = year if year is not None else info["default_year"]
+    if target_year is None:
+        raise ValueError(f"indicator '{indicator_id}' has no observations yet")
+    rows = con.execute(
+        f"""
+        SELECT COALESCE({field}, 'Not classified') AS grp, f.year,
+               median(f.value) AS med, COUNT(DISTINCT f.iso3) AS n
+        FROM fact_observation f
+        JOIN dim_country c ON c.iso3 = f.iso3 AND NOT c.is_aggregate
+        WHERE f.indicator_id = ?
+        GROUP BY grp, f.year
+        ORDER BY grp, f.year
+        """,
+        [indicator_id],
+    ).fetchall()
+    grouped: dict[str, dict[str, Any]] = {}
+    for grp, obs_year, med, n in rows:
+        entry = grouped.setdefault(
+            grp, {"group": grp, "value": None, "count": 0, "points": []}
+        )
+        entry["points"].append([int(obs_year), float(med)])
+        if int(obs_year) == target_year:
+            entry["value"] = float(med)
+            entry["count"] = int(n)
+    groups = sorted(
+        grouped.values(),
+        key=lambda g: (g["value"] is None, -(g["value"] or 0.0), g["group"]),
+    )
+    return {
+        **_meta_for_indicator(catalogue, indicator),
+        "year": target_year,
+        "default_year": info["default_year"],
+        "latest_year": info["latest_year"],
+        "group_by": group_by,
+        "groups": groups,
     }
 
 

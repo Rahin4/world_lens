@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-geo-dist-min';
 import type { Country, MapValue } from '../api/client';
@@ -30,7 +30,9 @@ function quantile(sorted: number[], q: number): number {
   return sorted[base] + rest * (next - sorted[base]);
 }
 
-/** World choropleth. Geometry is self-hosted from /geo/world_110m.json. */
+const WORLD_VIEW = { lonaxis: { range: [-180, 180] }, lataxis: { range: [-58, 84] } };
+
+/** World choropleth. Geometry is self-hosted from /geo/world_110m.json (fast to load and pan; 50m was ~6x larger and laggy). */
 export default function MapChart({
   values,
   countries,
@@ -45,6 +47,50 @@ export default function MapChart({
 }: Props) {
   const { isDark } = useTheme();
   const t = chartTheme(isDark);
+  const plotRef = useRef<unknown>(null);
+  // Viewport lives in a ref, NOT React state: pan/zoom must never rebuild the
+  // figure (that sync was the main source of map lag). Plotly keeps the user's
+  // view itself thanks to a constant uirevision below.
+  const viewRef = useRef<{ lon: [number, number]; lat: [number, number] }>({
+    lon: [...WORLD_VIEW.lonaxis.range] as [number, number],
+    lat: [...WORLD_VIEW.lataxis.range] as [number, number],
+  });
+
+  const applyView = (lon: [number, number], lat: [number, number]) => {
+    viewRef.current = { lon, lat };
+    const gd = plotRef.current as HTMLElement | null;
+    const relayout = (Plotly as unknown as { relayout?: (g: HTMLElement, u: object) => Promise<unknown> }).relayout;
+    if (gd && typeof relayout === 'function') {
+      void relayout(gd, { 'geo.lonaxis.range': lon, 'geo.lataxis.range': lat });
+    }
+  };
+
+  const zoomBy = (factor: number) => {
+    const { lon, lat } = viewRef.current;
+    const lonSpan = Math.max(24, (lon[1] - lon[0]) * factor);
+    const latSpan = Math.max(16, (lat[1] - lat[0]) * factor);
+    const lonCenter = (lon[0] + lon[1]) / 2;
+    const latCenter = (lat[0] + lat[1]) / 2;
+    const nextLon: [number, number] = [lonCenter - lonSpan / 2, lonCenter + lonSpan / 2];
+    const nextLat: [number, number] = [
+      Math.max(-84, latCenter - latSpan / 2),
+      Math.min(90, latCenter + latSpan / 2),
+    ];
+    applyView(nextLon, nextLat);
+  };
+
+  const resetView = () =>
+    applyView(
+      [...WORLD_VIEW.lonaxis.range] as [number, number],
+      [...WORLD_VIEW.lataxis.range] as [number, number],
+    );
+
+  // Remember the viewport Plotly reports, but never trigger a React re-render.
+  const rememberView = (event: Record<string, unknown>) => {
+    const lon = event['geo.lonaxis.range'] as [number, number] | undefined;
+    const lat = event['geo.lataxis.range'] as [number, number] | undefined;
+    if (lon && lat) viewRef.current = { lon, lat };
+  };
 
   const figure = useMemo(() => {
     if (values.length === 0) return null;
@@ -119,7 +165,7 @@ export default function MapChart({
       colorscale: t.colorscale,
       zmin: effectiveScale === 'log' ? logLow : low,
       zmax: effectiveScale === 'log' ? logHigh : high,
-      marker: { line: { width: 0.3, color: t.border } },
+      marker: { line: { width: 0.7, color: t.border } },
       colorbar,
       hovertemplate:
         '<b>%{customdata[0]}</b><br>%{customdata[1]} (%{customdata[4]})<br>Rank %{customdata[2]} of %{customdata[3]}<br>' +
@@ -129,12 +175,13 @@ export default function MapChart({
 
     const layout = {
       height,
-      margin: { l: 0, r: 0, t: 8, b: 0 },
+      uirevision: 'worldlens-map',
+      margin: { l: 0, r: 0, t: 8, b: height <= 380 ? 46 : 0 },
       paper_bgcolor: t.paper,
       plot_bgcolor: t.paper,
       font: { family: 'inherit', color: t.text, size: 12 },
       showlegend: false,
-      dragmode: false,
+      dragmode: 'pan',
       geo: {
         scope: 'world',
         resolution: 110,
@@ -143,18 +190,20 @@ export default function MapChart({
         landcolor: t.land,
         showcountries: true,
         countrycolor: t.border,
-        countrywidth: 0.4,
-        showcoastlines: false,
+        countrywidth: 0.7,
+        showcoastlines: true,
+        coastcolor: t.border,
+        coastwidth: 0.6,
         showocean: true,
         oceancolor: t.ocean,
         showframe: false,
         bgcolor: t.paper,
-        lataxis: { range: [-58, 84] },
-        lonaxis: { range: [-180, 180] },
+        lataxis: WORLD_VIEW.lataxis,
+        lonaxis: WORLD_VIEW.lonaxis,
       },
     };
     return { trace, layout };
-  }, [values, countries, unit, decimals, year, scale, sourceName, height, t, name]);
+  }, [values, countries, unit, decimals, year, scale, sourceName, height, t]);
 
   if (!figure) {
     return (
@@ -167,16 +216,24 @@ export default function MapChart({
   }
 
   return (
+    <div className="map-wrap">
+      <div className="map-zoom-controls" role="group" aria-label="Map zoom">
+        <button type="button" className="map-zoom-btn" onClick={() => zoomBy(0.65)} aria-label="Zoom in" title="Zoom in">+</button>
+        <button type="button" className="map-zoom-btn" onClick={() => zoomBy(1.5)} aria-label="Zoom out" title="Zoom out">−</button>
+        <button type="button" className="map-zoom-btn map-zoom-reset" onClick={resetView} aria-label="Reset map view" title="Reset view">⌂</button>
+      </div>
     <Plot
+      ref={(instance: unknown) => { plotRef.current = instance; }}
       data={[figure.trace]}
       layout={figure.layout}
-      config={PLOTLY_CONFIG}
+      config={{ ...PLOTLY_CONFIG, displayModeBar: false, scrollZoom: true }}
       style={{ width: '100%', height }}
-      useResizeHandler
+      onRelayout={(event: Record<string, unknown>) => rememberView(event)}
       onClick={(event: { points?: { location?: string }[] }) => {
         const iso3 = event?.points?.[0]?.location;
         if (iso3) onSelectCountry(iso3);
       }}
     />
+    </div>
   );
 }

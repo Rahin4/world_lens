@@ -65,5 +65,5 @@ def test_validation_reports_missing_observations(con, catalogue):
     report = run_validation(con, catalogue, current_year=2026)
     assert not report.ok
     has_rows = [c for c in report.checks if c.name.endswith(":has_rows")]
-    assert len(has_rows) == 42
+    assert len(has_rows) == 105
     assert all(c.status == "fail" for c in has_rows)

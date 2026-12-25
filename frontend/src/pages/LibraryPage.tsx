@@ -5,9 +5,12 @@ import { apiGet, apiUrl, type CatalogResponse, type Country } from '../api/clien
 import { useQueryState } from '../lib/hooks';
 import { formatValue, topicLabel } from '../lib/format';
 import { ErrorBox, Loading } from '../components/Status';
+import { MultiPicker, type PickerOption } from '../components/MultiPicker';
 
 type Format = 'csv' | 'parquet' | 'json';
 const PREVIEW_LIMIT = 50;
+const MAX_INDICATORS = 50;
+const MAX_COUNTRIES = 60;
 
 const PREVIEW_COLUMNS = ['indicator_name', 'country', 'year', 'value', 'unit', 'source_name', 'license'] as const;
 
@@ -42,16 +45,34 @@ export default function LibraryPage() {
   const filtered = useMemo(() => {
     const indicators = catalog?.indicators ?? [];
     const needle = textFilter.trim().toLowerCase();
-    return indicators.filter((ind) => {
-      if (topicFilter !== 'all' && ind.topic !== topicFilter) return false;
-      if (!needle) return true;
-      return (
-        ind.name.toLowerCase().includes(needle) ||
-        (ind.short_name ?? '').toLowerCase().includes(needle) ||
-        ind.id.includes(needle)
-      );
-    });
+    return indicators
+      .filter((ind) => {
+        if (topicFilter !== 'all' && ind.topic !== topicFilter) return false;
+        if (!needle) return true;
+        return (
+          ind.name.toLowerCase().includes(needle) ||
+          (ind.short_name ?? '').toLowerCase().includes(needle) ||
+          ind.id.includes(needle)
+        );
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [catalog, topicFilter, textFilter]);
+
+  const indicatorOptions: PickerOption[] = useMemo(
+    () =>
+      (catalog?.indicators ?? []).map((ind) => ({
+        value: ind.id,
+        label: ind.short_name ?? ind.name,
+        tag: topicLabel(ind.topic),
+        keywords: ind.name,
+      })),
+    [catalog],
+  );
+
+  const countryOptions: PickerOption[] = useMemo(
+    () => allCountries.map((country) => ({ value: country.iso3, label: country.name, keywords: country.iso3 })),
+    [allCountries],
+  );
 
   const downloadParams = useMemo(() => {
     const paramsObj: Record<string, string> = { indicators: selectedIndicators.join(',') };
@@ -68,19 +89,9 @@ export default function LibraryPage() {
     setPreviewLoading(true);
     setPreviewError(null);
     try {
-      const url = apiUrl('/download', { ...downloadParams, format: 'json', limit: PREVIEW_LIMIT });
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
-      if (!response.ok) {
-        let detail = `${response.status} ${response.statusText}`;
-        try {
-          const body = (await response.json()) as { detail?: unknown };
-          if (body?.detail !== undefined) detail = typeof body.detail === 'string' ? body.detail : JSON.stringify(body.detail);
-        } catch {
-          // keep status text
-        }
-        throw new Error(detail);
-      }
-      setPreviewRows((await response.json()) as Record<string, unknown>[]);
+      setPreviewRows(
+        await apiGet<Record<string, unknown>[]>('/download', { ...downloadParams, format: 'json', limit: PREVIEW_LIMIT }),
+      );
     } catch (error) {
       setPreviewError(error instanceof Error ? error.message : 'Unknown error');
       setPreviewRows(null);
@@ -146,7 +157,7 @@ export default function LibraryPage() {
           <span className="muted small">{filtered.length} shown</span>
         </div>
         <div className="table-scroll table-tall">
-          <table className="data-table">
+          <table className="data-table table-wide">
             <caption className="sr-only">Indicator catalogue</caption>
             <thead>
               <tr>
@@ -188,115 +199,111 @@ export default function LibraryPage() {
         </div>
       </section>
 
-      <section className="card" aria-label="Download builder">
-        <div className="card-head">
+      <section className="card builder-card" aria-label="Download builder">
+        <div className="card-head wrap">
           <h2>Build a download</h2>
+          <span className="pill">
+            {selectedIndicators.length} {selectedIndicators.length === 1 ? 'indicator' : 'indicators'} ·{' '}
+            {selectedCountries.length === 0 ? 'all economies' : `${selectedCountries.length} countries`}
+            {startYear || endYear ? ` · ${startYear || 'first'}–${endYear || 'latest'}` : ''}
+          </span>
         </div>
         <p className="muted">
-          Pick indicators (Ctrl/Cmd or Shift to select more than one), optional countries, and optional years.
-          Files are tidy: one row per indicator, economy, and year, with source, license, and attribution columns.
+          Search and tick any number of indicators and countries. Tick no country to include all economies. Files are
+          tidy: one row per indicator, economy, and year, with source, license, and attribution columns.
         </p>
         <div className="builder-grid">
           <div className="control-col">
-            <label className="control-label" htmlFor="dl-indicators">
-              Indicators (max 50)
-            </label>
-            <select
-              id="dl-indicators"
-              multiple
-              size={10}
-              value={selectedIndicators}
-              onChange={(event) => {
-                setSelectedIndicators(Array.from(event.target.selectedOptions, (option) => option.value));
-                setPreviewRows(null);
-              }}
-            >
-              {(['gdp', 'inflation', 'trade', 'energy', 'context'] as const).map((topic) => (
-                <optgroup key={topic} label={topicLabel(topic)}>
-                  {catalog.indicators
-                    .filter((ind) => ind.topic === topic)
-                    .map((ind) => (
-                      <option key={ind.id} value={ind.id}>
-                        {ind.short_name ?? ind.name}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
-            <span className="muted small">Selected: {selectedIndicators.length}</span>
-          </div>
-          <div className="control-col">
-            <label className="control-label" htmlFor="dl-countries">
-              Countries (empty = all)
-            </label>
-            <select
-              id="dl-countries"
-              multiple
-              size={10}
-              value={selectedCountries}
-              onChange={(event) => {
-                setSelectedCountries(Array.from(event.target.selectedOptions, (option) => option.value));
-                setPreviewRows(null);
-              }}
-            >
-              {allCountries.map((country) => (
-                <option key={country.iso3} value={country.iso3}>
-                  {country.name}
-                </option>
-              ))}
-            </select>
-            <span className="muted small">
-              Selected: {selectedCountries.length === 0 ? 'all economies' : selectedCountries.length}
+            <span className="control-label" id="dl-indicators-label">
+              Indicators (max {MAX_INDICATORS})
             </span>
+            <MultiPicker
+              id="dl-indicators"
+              ariaLabel="Choose indicators"
+              options={indicatorOptions}
+              selected={selectedIndicators}
+              max={MAX_INDICATORS}
+              searchPlaceholder="Search indicators…"
+              onChange={(next) => {
+                setSelectedIndicators(next);
+                setPreviewRows(null);
+              }}
+            />
           </div>
           <div className="control-col">
-            <label className="control-label" htmlFor="dl-start">
-              From year
-            </label>
-            <input
-              id="dl-start"
-              type="number"
-              min={1900}
-              max={2100}
-              placeholder="first year"
-              value={startYear}
-              onChange={(event) => {
-                setStartYear(event.target.value);
+            <span className="control-label" id="dl-countries-label">
+              Countries (none = all, max {MAX_COUNTRIES})
+            </span>
+            <MultiPicker
+              id="dl-countries"
+              ariaLabel="Choose countries"
+              options={countryOptions}
+              selected={selectedCountries}
+              max={MAX_COUNTRIES}
+              searchPlaceholder="Search countries…"
+              onChange={(next) => {
+                setSelectedCountries(next);
                 setPreviewRows(null);
               }}
             />
-            <label className="control-label" htmlFor="dl-end">
-              To year
-            </label>
-            <input
-              id="dl-end"
-              type="number"
-              min={1900}
-              max={2100}
-              placeholder="latest year"
-              value={endYear}
-              onChange={(event) => {
-                setEndYear(event.target.value);
-                setPreviewRows(null);
-              }}
-            />
+          </div>
+          <div className="control-col builder-options">
+            <span className="control-label">Years</span>
+            <div className="year-pair">
+              <div className="year-field">
+                <label className="sr-only" htmlFor="dl-start">
+                  From year
+                </label>
+                <input
+                  id="dl-start"
+                  type="number"
+                  min={1900}
+                  max={2100}
+                  placeholder="From year"
+                  value={startYear}
+                  onChange={(event) => {
+                    setStartYear(event.target.value);
+                    setPreviewRows(null);
+                  }}
+                />
+              </div>
+              <div className="year-field">
+                <label className="sr-only" htmlFor="dl-end">
+                  To year
+                </label>
+                <input
+                  id="dl-end"
+                  type="number"
+                  min={1900}
+                  max={2100}
+                  placeholder="To year"
+                  value={endYear}
+                  onChange={(event) => {
+                    setEndYear(event.target.value);
+                    setPreviewRows(null);
+                  }}
+                />
+              </div>
+            </div>
             {startYear && endYear && Number(startYear) > Number(endYear) ? (
               <span className="form-error">The start year must not be after the end year.</span>
             ) : null}
             <fieldset className="format-group">
               <legend className="control-label">Format</legend>
-              {(['csv', 'parquet', 'json'] as const).map((option) => (
-                <label key={option} className="radio">
-                  <input
-                    type="radio"
-                    name="download-format"
-                    value={option}
-                    checked={format === option}
-                    onChange={() => setFormat(option)}
-                  />
-                  {option.toUpperCase()}
-                </label>
-              ))}
+              <div className="format-options">
+                {(['csv', 'parquet', 'json'] as const).map((option) => (
+                  <label key={option} className={`format-option ${format === option ? 'active' : ''}`}>
+                    <input
+                      type="radio"
+                      name="download-format"
+                      value={option}
+                      checked={format === option}
+                      onChange={() => setFormat(option)}
+                    />
+                    {option.toUpperCase()}
+                  </label>
+                ))}
+              </div>
             </fieldset>
             <div className="builder-actions">
               <button type="button" className="btn" onClick={runPreview} disabled={!canDownload || previewLoading}>
@@ -329,7 +336,7 @@ export default function LibraryPage() {
               <p className="state state-empty">No rows match this selection.</p>
             ) : (
               <div className="table-scroll">
-                <table className="data-table">
+                <table className="data-table table-wide">
                   <thead>
                     <tr>
                       {PREVIEW_COLUMNS.map((column) => (

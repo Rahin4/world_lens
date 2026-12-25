@@ -6,15 +6,70 @@ Run locally (from ``backend``):
 
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+import gzip
+import os
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.types import Scope
+
+
+def _accepts_gzip(scope):
+    headers = dict(scope.get("headers") or [])
+    raw = headers.get(b"accept-encoding", b"").decode("latin-1").lower()
+    return "gzip" in raw or "*" in raw
+
+
+def _maybe_gzip_file(path, request):
+    if path.suffix not in {".js", ".css", ".json", ".svg", ".html"}:
+        return None
+    if not _accepts_gzip(request.scope):
+        return None
+    gz_path = path.with_name(path.name + ".gz")
+    if not gz_path.is_file():
+        return None
+    media_types = {
+        ".js": "text/javascript; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".html": "text/html; charset=utf-8",
+        ".json": "application/json",
+        ".svg": "image/svg+xml",
+    }
+    media = media_types.get(path.suffix, "application/octet-stream")
+    return FileResponse(gz_path, media_type=media, headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
 
 from app.api.routes import router as api_router
+from app.bootstrap import ensure_warehouse
+
+ensure_warehouse()
 from app.config import REPO_ROOT
 
 FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
+
+
+def _precompress_dist() -> None:
+    """Write .gz siblings next to large text assets so first visits are fast."""
+    if not FRONTEND_DIST.is_dir():
+        return
+    for path in FRONTEND_DIST.rglob("*"):
+        if not path.is_file() or path.suffix not in {".js", ".css", ".json", ".html", ".svg"}:
+            continue
+        if path.stat().st_size < 1024:
+            continue
+        gz_path = path.with_name(path.name + ".gz")
+        try:
+            if gz_path.is_file() and gz_path.stat().st_mtime >= path.stat().st_mtime:
+                continue
+            gz_path.write_bytes(gzip.compress(path.read_bytes(), compresslevel=6))
+        except OSError:
+            continue
+
+
+_precompress_dist()
 
 app = FastAPI(
     title="WorldLens API",
@@ -26,9 +81,17 @@ app = FastAPI(
     ),
 )
 
+app.add_middleware(GZipMiddleware, minimum_size=1024)
+def _cors_origins() -> list[str]:
+    origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    extra = os.environ.get("WORLDLENS_CORS_ORIGINS", "")
+    origins += [o.strip() for o in extra.split(",") if o.strip()]
+    return origins
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=_cors_origins(),
     allow_methods=["GET"],
     allow_headers=["*"],
 )
@@ -41,23 +104,56 @@ def api_health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+class _HashedAssets(StaticFiles):
+    """Hashed Vite assets: serve .gz siblings when accepted, cache for a year."""
+
+    async def get_response(self, path: str, scope: Scope):
+        request = Request(scope)
+        candidate = (Path(self.directory) / path).resolve()
+        if candidate.is_file():
+            gz = _maybe_gzip_file(candidate, request)
+            if gz is not None:
+                gz.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                return gz
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 def _mount_frontend() -> None:
     if not FRONTEND_DIST.is_dir():
+        # API-only deployment (frontend on Cloudflare Pages): serve a friendly root.
+        @app.get("/", include_in_schema=False)
+        def _api_root() -> dict[str, str]:
+            return {"service": "WorldLens API", "status": "ok", "docs": "/docs"}
+
         return
     assets = FRONTEND_DIST / "assets"
     if assets.is_dir():
-        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+        app.mount("/assets", _HashedAssets(directory=assets), name="assets")
     index = FRONTEND_DIST / "index.html"
 
     @app.get("/", include_in_schema=False)
     @app.get("/{full_path:path}", include_in_schema=False)
-    def spa(full_path: str = "") -> FileResponse:
+    def spa(request: Request, full_path: str = "") -> Response:
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")
         candidate = (FRONTEND_DIST / full_path).resolve()
         if full_path and candidate.is_file() and FRONTEND_DIST in candidate.parents:
+            gz = _maybe_gzip_file(candidate, request)
+            if gz is not None:
+                if candidate.suffix == ".json":
+                    gz.headers["Cache-Control"] = "public, max-age=86400"
+                return gz
+            if candidate.suffix == ".json":
+                return FileResponse(candidate, media_type="application/json", headers={"Cache-Control": "public, max-age=86400"})
             return FileResponse(candidate)
-        return FileResponse(index)
+        gz = _maybe_gzip_file(index, request)
+        if gz is not None:
+            gz.headers["Cache-Control"] = "no-cache"
+            return gz
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
 
 _mount_frontend()

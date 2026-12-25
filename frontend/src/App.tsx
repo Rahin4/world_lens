@@ -9,6 +9,7 @@ const CountryPage = lazy(() => import('./pages/CountryPage'));
 const ComparePage = lazy(() => import('./pages/ComparePage'));
 const LibraryPage = lazy(() => import('./pages/LibraryPage'));
 const SourcesPage = lazy(() => import('./pages/SourcesPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
 
 function ExploreRedirect() {
   const { indicatorId } = useParams<{ indicatorId?: string }>();
@@ -46,6 +47,7 @@ export default function App() {
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/contact" element={<ContactPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

@@ -10,11 +10,11 @@ from app.catalogue import Catalogue, CatalogueError, load_catalogue
 def test_catalogue_loads(catalogue):
     assert catalogue.version == 1
     assert len(catalogue.sources) == 3
-    assert len(catalogue.indicators) == 42
+    assert len(catalogue.indicators) == 105
     ids = [ind.id for ind in catalogue.indicators]
     assert len(ids) == len(set(ids))
     topics = {ind.topic for ind in catalogue.indicators}
-    assert topics == {"gdp", "inflation", "trade", "energy", "context"}
+    assert topics == {"gdp", "inflation", "trade", "energy", "context", "health", "poverty", "jobs_education"}
 
 
 def test_every_source_has_license_and_attribution(catalogue):
@@ -63,4 +63,4 @@ def test_catalogue_file_is_valid():
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[1] / "catalogue" / "catalogue.yaml"
-    assert len(load_catalogue(path).indicators) == 42
+    assert len(load_catalogue(path).indicators) == 105

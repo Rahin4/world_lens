@@ -7,7 +7,7 @@ import { Attribution } from '../components/Attribution';
 import { Sparkline } from '../components/Sparkline';
 import { ErrorBox, Loading } from '../components/Status';
 
-const TOPIC_ORDER = ['gdp', 'inflation', 'trade', 'energy', 'context'] as const;
+const TOPIC_ORDER = ['gdp', 'inflation', 'trade', 'energy', 'context', 'health', 'poverty', 'jobs_education'] as const;
 
 function KpiCard({ item, iso3 }: { item: CountryIndicator; iso3: string }) {
   const latest = item.latest;

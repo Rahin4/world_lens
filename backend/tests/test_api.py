@@ -50,7 +50,7 @@ def test_catalog_indicators(client):
     response = client.get("/api/v1/catalog/indicators")
     assert response.status_code == 200
     body = response.json()
-    assert len(body["indicators"]) == 42
+    assert len(body["indicators"]) == 105
     by_id = {item["id"]: item for item in body["indicators"]}
     gdp = by_id["gdp_nominal_usd"]
     assert gdp["unit"] == "current US$"
@@ -59,7 +59,7 @@ def test_catalog_indicators(client):
     assert gdp["years"] == [2022, 2023]
     assert gdp["default_year"] == 2023
     assert gdp["countries"] == 4
-    assert {t["id"] for t in body["topics"]} == {"gdp", "inflation", "trade", "energy", "context"}
+    assert {t["id"] for t in body["topics"]} == {"gdp", "inflation", "trade", "energy", "context", "health", "poverty", "jobs_education"}
 
     filtered = client.get("/api/v1/catalog/indicators", params={"topic": "inflation"}).json()
     assert [i["id"] for i in filtered["indicators"]] == ["inflation_cpi_pct"]
@@ -142,6 +142,34 @@ def test_compare(client):
     assert too_many.status_code == 422
 
 
+def test_compare_groups(client):
+    body = client.get(
+        "/api/v1/compare/groups", params={"indicator": "gdp_nominal_usd", "group_by": "region"}
+    ).json()
+    assert body["year"] == 2023
+    assert body["group_by"] == "region"
+    by_group = {g["group"]: g for g in body["groups"]}
+    # FRA and DEU share a region: median of 300 and 400 is 350.
+    europe = by_group["Europe & Central Asia"]
+    assert europe["value"] == 350.0
+    assert europe["count"] == 2
+    assert europe["points"] == [[2023, 350.0]]
+    assert by_group["North America"]["value"] == 1100.0
+    assert by_group["Not classified"]["value"] == 50.0
+    assert body["groups"][0]["group"] == "North America"
+    income = client.get(
+        "/api/v1/compare/groups", params={"indicator": "gdp_nominal_usd", "group_by": "income"}
+    ).json()
+    assert {g["group"] for g in income["groups"]} == {"High income", "Not classified"}
+    assert client.get("/api/v1/compare/groups", params={"indicator": "nope"}).status_code == 404
+    assert (
+        client.get(
+            "/api/v1/compare/groups", params={"indicator": "gdp_nominal_usd", "group_by": "topic"}
+        ).status_code
+        == 422
+    )
+
+
 def test_rankings_and_search(client):
     body = client.get("/api/v1/rankings/gdp_nominal_usd", params={"limit": 2}).json()
     assert [(r["iso3"], r["rank"]) for r in body["rows"]] == [("USA", 1), ("DEU", 2)]
@@ -189,5 +217,5 @@ def test_download_csv_json_parquet(client):
 def test_health(client):
     body = client.get("/api/v1/health").json()
     assert body["status"] == "ok"
-    assert body["counts"]["indicators"] == 42
+    assert body["counts"]["indicators"] == 105
     assert body["counts"]["economies"] == 4

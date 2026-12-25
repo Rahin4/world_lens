@@ -31,22 +31,41 @@ export const VIRIDIS: [number, string][] = [
   [1, '#fde725'],
 ];
 
+const LIGHT_THEME: ChartTheme = {
+  isDark: false,
+  paper: '#ffffff',
+  plot: '#ffffff',
+  text: '#1f2933',
+  muted: '#5b6472',
+  grid: '#e5e8ec',
+  land: '#e3e7eb',
+  border: '#c7ced6',
+  ocean: '#f3f6f9',
+  hoverBg: '#ffffff',
+  hoverText: '#111827',
+  colors: SERIES_COLORS,
+  colorscale: VIRIDIS,
+};
+
+const DARK_THEME: ChartTheme = {
+  isDark: true,
+  paper: '#171e26',
+  plot: '#171e26',
+  text: '#dde5ec',
+  muted: '#9aa7b4',
+  grid: '#2c3946',
+  land: '#26323d',
+  border: '#3a4857',
+  ocean: '#0f1419',
+  hoverBg: '#0f1419',
+  hoverText: '#e8edf2',
+  colors: SERIES_COLORS,
+  colorscale: VIRIDIS,
+};
+
+// Return the same object for each mode, so chart figure memos stay stable across renders.
 export function chartTheme(isDark: boolean): ChartTheme {
-  return {
-    isDark,
-    paper: isDark ? '#171e26' : '#ffffff',
-    plot: isDark ? '#171e26' : '#ffffff',
-    text: isDark ? '#dde5ec' : '#1f2933',
-    muted: isDark ? '#9aa7b4' : '#5b6472',
-    grid: isDark ? '#2c3946' : '#e5e8ec',
-    land: isDark ? '#26323d' : '#e3e7eb',
-    border: isDark ? '#3a4857' : '#c7ced6',
-    ocean: isDark ? '#0f1419' : '#f3f6f9',
-    hoverBg: isDark ? '#0f1419' : '#ffffff',
-    hoverText: isDark ? '#e8edf2' : '#111827',
-    colors: SERIES_COLORS,
-    colorscale: VIRIDIS,
-  };
+  return isDark ? DARK_THEME : LIGHT_THEME;
 }
 
 export const PLOTLY_CONFIG = {
@@ -55,4 +74,8 @@ export const PLOTLY_CONFIG = {
   topojsonURL: '/geo/',
   modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage'],
   modeBarButtonsToAdd: [],
+  // Smoother interaction: no double-click reset surprises, and Plotly skips
+  // expensive re-renders while the user is interacting with a chart.
+  doubleClick: false as const,
+  showSendToCloud: false as const,
 } as const;

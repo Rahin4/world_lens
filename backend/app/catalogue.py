@@ -14,12 +14,12 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-Topic = Literal["gdp", "inflation", "trade", "energy", "context"]
+Topic = Literal["gdp", "inflation", "trade", "energy", "context", "health", "poverty", "jobs_education"]
 ValueType = Literal["level", "rate", "share", "per_capita", "index"]
 Driver = Literal["world_bank", "owid"]
 DerivedFormula = Literal["difference"]
 
-TOPICS: tuple[str, ...] = ("gdp", "inflation", "trade", "energy", "context")
+TOPICS: tuple[str, ...] = ("gdp", "inflation", "trade", "energy", "context", "health", "poverty", "jobs_education")
 
 
 class CatalogueError(ValueError):

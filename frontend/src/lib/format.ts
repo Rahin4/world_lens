@@ -32,10 +32,7 @@ export function formatValue(value: number | null | undefined, unit: string, deci
   }
   if (unit === 'kWh per person') return `${fixed(value, decimals)} kWh`;
   if (unit === 't CO2 per person') return `${fixed(value, decimals)} t`;
-  if (unit === 'annual %' || unit.startsWith('% of')) return `${fixed(value, decimals)}%`;
-  if (unit === 'current US$ per person' || unit === 'current international $ per person') {
-    return `${sign}$${fixed(abs, decimals)}`;
-  }
+  if (unit === 'annual %' || unit.startsWith('%')) return `${fixed(value, decimals)}%`;
   return `${fixed(value, decimals)} ${unit}`;
 }
 
@@ -63,7 +60,17 @@ export function formatPctChange(value: number | null | undefined, decimals = 1):
 }
 
 export function topicLabel(topic: string): string {
-  return topic === 'gdp' ? 'GDP' : topic.charAt(0).toUpperCase() + topic.slice(1);
+  const labels: Record<string, string> = {
+    gdp: 'GDP',
+    inflation: 'Inflation',
+    trade: 'Trade',
+    energy: 'Energy',
+    context: 'Context',
+    health: 'Health & life',
+    poverty: 'Poverty & inequality',
+    jobs_education: 'Jobs, education & digital',
+  };
+  return labels[topic] ?? topic.charAt(0).toUpperCase() + topic.slice(1);
 }
 
 export function formatDateTime(iso: string | null | undefined): string {

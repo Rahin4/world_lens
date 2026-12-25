@@ -1,0 +1,6 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+duckdb>=1.4
+httpx>=0.28
+pydantic>=2.11
+pyyaml>=6.0

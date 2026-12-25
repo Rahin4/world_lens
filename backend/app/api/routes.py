@@ -159,6 +159,19 @@ def compare(
     )
 
 
+@router.get("/compare/groups")
+def compare_groups(
+    indicator: str = Query(..., description="Indicator id"),
+    group_by: str = Query("region", pattern="^(region|income)$"),
+    year: int | None = Query(None, ge=1700, le=2100),
+    con: duckdb.DuckDBPyConnection = Depends(get_con),
+    catalogue: Catalogue = Depends(get_catalogue),
+) -> dict[str, Any]:
+    return _handle(
+        queries.group_compare, con, catalogue, indicator, group_by=group_by, year=year
+    )
+
+
 @router.get("/search")
 def search(
     q: str = Query("", max_length=80),
@@ -195,8 +208,7 @@ def download(
         end=end,
         limit=limit,
     )
-    ext = format
-    name = downloads.filename(indicator_ids, country_codes, start, end, ext)
+    name = downloads.filename(indicator_ids, country_codes, start, end, format)
     headers = {"Content-Disposition": f'attachment; filename="{name}"', "X-Data-License": "CC BY 4.0"}
 
     if format == "csv":
@@ -213,7 +225,6 @@ def download(
             headers=headers,
         )
     path = _handle(downloads.to_parquet_file, con, sql, params)
-    headers["Content-Disposition"] = f'attachment; filename="{name}"'
     return FileResponse(
         path,
         media_type="application/octet-stream",

@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet, type HealthResponse, type SourcesResponse } from '../api/client';
-import { formatDateTime } from '../lib/format';
+import { apiGet, type SourcesResponse } from '../api/client';
 import { ErrorBox, Loading } from '../components/Status';
 
 export default function SourcesPage() {
@@ -10,19 +9,12 @@ export default function SourcesPage() {
     queryFn: () => apiGet<SourcesResponse>('/catalog/sources'),
     staleTime: 5 * 60_000,
   });
-  const healthQuery = useQuery({
-    queryKey: ['health'],
-    queryFn: () => apiGet<HealthResponse>('/health'),
-    staleTime: 60_000,
-  });
-
   if (sourcesQuery.isLoading) return <Loading label="Loading sources…" />;
   if (sourcesQuery.isError || !sourcesQuery.data) {
     return <ErrorBox message={sourcesQuery.error?.message ?? 'Unknown error'} onRetry={() => sourcesQuery.refetch()} />;
   }
 
   const sources = sourcesQuery.data.sources;
-  const health = healthQuery.data;
 
   return (
     <div className="page">
@@ -119,78 +111,6 @@ export default function SourcesPage() {
           </ul>
         </section>
 
-        <section className="card" aria-label="Data status">
-          <h2>Data status</h2>
-          {healthQuery.isLoading ? (
-            <Loading label="Loading status…" />
-          ) : healthQuery.isError || !health ? (
-            <ErrorBox message={healthQuery.error?.message ?? 'Unknown error'} onRetry={() => healthQuery.refetch()} />
-          ) : (
-            <>
-              <dl className="facts">
-                <div>
-                  <dt>Database size</dt>
-                  <dd>{health.warehouse.size_mb} MB</dd>
-                </div>
-                <div>
-                  <dt>Observations</dt>
-                  <dd>{health.counts.observations.toLocaleString('en')}</dd>
-                </div>
-                <div>
-                  <dt>Economies</dt>
-                  <dd>{health.counts.economies.toLocaleString('en')}</dd>
-                </div>
-                <div>
-                  <dt>Indicators</dt>
-                  <dd>{health.counts.indicators}</dd>
-                </div>
-                <div>
-                  <dt>Last validation</dt>
-                  <dd>
-                    {health.validation
-                      ? `${health.validation.ok ? 'Passed' : 'Failed'} at ${formatDateTime(health.validation.generated_at)} (${health.validation.summary.passed} passed, ${health.validation.summary.warnings} warnings, ${health.validation.summary.failures} failures)`
-                      : 'No report yet'}
-                  </dd>
-                </div>
-              </dl>
-              {health.last_ingest.length > 0 ? (
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <caption className="sr-only">Recent sync runs</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Source</th>
-                        <th scope="col" className="num">
-                          Items ok
-                        </th>
-                        <th scope="col">Finished (UTC)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {health.last_ingest.map((run) => (
-                        <tr key={`${run.run_id}-${run.source_id}`}>
-                          <td>{run.source_id}</td>
-                          <td className="num">
-                            {run.ok_items}/{run.items}
-                          </td>
-                          <td>{formatDateTime(run.finished_at)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
-              <p className="muted small">
-                Refresh: <code>python -m app.pipeline sync</code>, then <code>npm run build</code> in{' '}
-                <code>frontend</code>. The sync exits non-zero if validation fails. API reference:{' '}
-                <a href="/docs" target="_blank" rel="noreferrer">
-                  /docs
-                </a>
-                .
-              </p>
-            </>
-          )}
-        </section>
       </div>
 
       <section className="card" aria-label="Attribution notice">

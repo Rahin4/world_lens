@@ -1,6 +1,6 @@
 // Types and fetch helpers for the WorldLens API (/api/v1).
 
-export type Topic = 'gdp' | 'inflation' | 'trade' | 'energy' | 'context';
+export type Topic = 'gdp' | 'inflation' | 'trade' | 'energy' | 'context' | 'health' | 'poverty' | 'jobs_education';
 
 export interface SourceRef {
   id: string;
@@ -36,7 +36,6 @@ export interface IndicatorMeta extends IndicatorSummary {
   latest_year_countries: number | null;
   default_year: number | null;
   years: number[];
-  coverage_by_year: [number, number][];
 }
 
 export interface CatalogResponse {
@@ -71,7 +70,6 @@ export interface MapStats {
 
 export interface MapResponse extends IndicatorMeta {
   year: number;
-  requested_year: number;
   scale: 'linear' | 'log';
   stats: MapStats;
   values: MapValue[];
@@ -130,17 +128,20 @@ export interface CompareResponse {
   series: { indicator_id: string; iso3: string; name: string; points: [number, number][] }[];
 }
 
-export interface RankingsResponse {
-  indicator_id: string;
-  name: string;
-  unit: string;
-  decimals: number;
+export interface GroupSeries {
+  group: string;
+  count: number;
+  value: number | null;
+  points: [number, number][];
+}
+
+export interface GroupCompareResponse extends IndicatorSummary {
+  source: SourceRef;
   year: number;
-  order: 'asc' | 'desc';
   default_year: number | null;
   latest_year: number | null;
-  total_countries: number;
-  rows: { iso3: string; name: string; value: number; rank: number }[];
+  group_by: 'region' | 'income';
+  groups: GroupSeries[];
 }
 
 export interface SearchResponse {
@@ -183,6 +184,9 @@ export class ApiError extends Error {
   }
 }
 
+/** API base: empty = same origin (dev proxy / single-server). Set VITE_API_BASE_URL on Cloudflare Pages, e.g. https://worldlens-api.onrender.com */
+const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+
 export function apiUrl(path: string, params?: QueryParams): string {
   const search = new URLSearchParams();
   if (params) {
@@ -192,7 +196,7 @@ export function apiUrl(path: string, params?: QueryParams): string {
     }
   }
   const query = search.toString();
-  return `/api/v1${path}${query ? `?${query}` : ''}`;
+  return `${API_BASE}/api/v1${path}${query ? `?${query}` : ''}`;
 }
 
 export async function apiGet<T>(path: string, params?: QueryParams, signal?: AbortSignal): Promise<T> {
