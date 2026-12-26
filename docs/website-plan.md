@@ -1,6 +1,6 @@
-# WorldLens website plan
+# Orbichron website plan
 
-> Superseded by the WorldLens Development Plan (Dec 2026): FastAPI + DuckDB read API, React + Plotly,
+> Superseded by the Orbichron Development Plan (Dec 2026): FastAPI + DuckDB read API, React + Plotly,
 > routes `/`, `/country/:iso3`, `/compare`, `/library`, `/sources`. This file is kept as the earlier
 > audit-stage proposal (static JSON export + ECharts). See `docs/build-progress.md` for what was built.
 

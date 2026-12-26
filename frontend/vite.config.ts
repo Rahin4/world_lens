@@ -30,7 +30,7 @@ function siteMeta(): Plugin {
     ['contact', 'yearly', '0.4'],
   ];
   return {
-    name: 'worldlens-site-meta',
+    name: 'orbichron-site-meta',
     transformIndexHtml(html) {
       return html.replaceAll('%SITE_URL%', SITE_URL).replaceAll('%API_ORIGIN%', API_BASE);
     },
@@ -63,7 +63,7 @@ function siteMeta(): Plugin {
 function pages404(): Plugin {
   let outDir = 'dist';
   return {
-    name: 'worldlens-pages-404',
+    name: 'orbichron-pages-404',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);

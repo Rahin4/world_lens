@@ -1,5 +1,5 @@
 """Free-tier bootstrap: if the local warehouse file is missing (fresh Render
-free instance), download it from object storage into WORLDLENS_DATA_DIR.
+free instance), download it from object storage into ORBICHRON_DATA_DIR.
 Idempotent and best-effort: failures are logged, never fatal -- the API itself
 will then 503 with a clear message if the file is truly absent.
 
@@ -7,7 +7,7 @@ Download sources, in order:
 1. ``warehouse_url`` in site.config.json (the gzip-compressed warehouse on the
    GitHub release: ~12 MB, no Backblaze B2 egress, so the B2 free download cap
    cannot stop the backend from starting).
-2. ``WORLDLENS_WAREHOUSE_URL`` (B2 / R2 presigned or public URL) as a backup.
+2. ``ORBICHRON_WAREHOUSE_URL`` (B2 / R2 presigned or public URL) as a backup.
 
 The download may be raw DuckDB or gzip-compressed; the gzip header is detected
 and the file is unpacked automatically.
@@ -38,7 +38,7 @@ def warehouse_urls() -> list[str]:
             urls.append(primary)
     except (OSError, ValueError):
         pass
-    backup = os.environ.get("WORLDLENS_WAREHOUSE_URL", "").strip()
+    backup = os.environ.get("ORBICHRON_WAREHOUSE_URL", "").strip()
     if backup and backup not in urls:
         urls.append(backup)
     return urls
@@ -63,7 +63,7 @@ def extract_warehouse(downloaded: Path, dest: Path) -> bool:
 
 
 def _download(url: str, tmp: Path) -> int:
-    req = urllib.request.Request(url, headers={"User-Agent": "worldlens-bootstrap"})
+    req = urllib.request.Request(url, headers={"User-Agent": "orbichron-bootstrap"})
     with urllib.request.urlopen(req, timeout=300) as resp, open(tmp, "wb") as out:
         shutil.copyfileobj(resp, out, length=1024 * 1024)
     return tmp.stat().st_size
@@ -71,7 +71,7 @@ def _download(url: str, tmp: Path) -> int:
 
 def ensure_warehouse() -> None:
     # Use the exact warehouse path the API will look for (settings-aware),
-    # so a default local layout and a WORLDLENS_DATA_DIR override both work.
+    # so a default local layout and a ORBICHRON_DATA_DIR override both work.
     from app.config import load_settings
 
     dest = load_settings().warehouse_path

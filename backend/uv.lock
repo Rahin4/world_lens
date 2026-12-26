@@ -712,7 +712,7 @@ wheels = [
 ]
 
 [[package]]
-name = "worldlens-backend"
+name = "orbichron-backend"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

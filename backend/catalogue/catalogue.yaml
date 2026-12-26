@@ -1,7 +1,7 @@
-# WorldLens indicator catalogue - the single source of truth for the data pipeline.
+# Orbichron indicator catalogue - the single source of truth for the data pipeline.
 #
 # - sources: where data comes from, how it is fetched, and its license/attribution.
-# - indicators: canonical metric ids exposed by WorldLens. Each non-derived indicator
+# - indicators: canonical metric ids exposed by Orbichron. Each non-derived indicator
 #   maps to one upstream code (World Bank indicator code or OWID CSV column name).
 # - bounds and thresholds are enforced by `python -m app.pipeline validate`.
 #
@@ -239,7 +239,7 @@ indicators:
     unit: current US$
     value_type: level
     decimals: 0
-    description: Exports minus imports of goods and services in current US dollars. Derived by WorldLens from World Bank data.
+    description: Exports minus imports of goods and services in current US dollars. Derived by Orbichron from World Bank data.
     min_value: -1.0e14
     max_value: 1.0e14
     min_countries: 140

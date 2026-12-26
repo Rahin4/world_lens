@@ -1,9 +1,9 @@
-# WorldLens audit — 2026-12-25
+# Orbichron audit — 2026-12-25
 
 ## Scope and method
 
 - Read all backend code, the catalogue, `pyproject.toml`, `.gitignore`, the validation report, and the first sync log.
-- Ran `git status`, `git log`, and the pipeline `status` command against `data/warehouse/worldlens.duckdb`.
+- Ran `git status`, `git log`, and the pipeline `status` command against `data/warehouse/orbichron.duckdb`.
 - Checked the raw data folders and the country and indicator dimensions in the warehouse.
 - No website code exists in the repository. This audit covers the data foundation the website needs, and what is missing to build it.
 

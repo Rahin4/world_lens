@@ -1,4 +1,4 @@
-"""Shared fixtures for the WorldLens pipeline tests."""
+"""Shared fixtures for the Orbichron pipeline tests."""
 
 from __future__ import annotations
 

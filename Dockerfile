@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# WorldLens image: static frontend built by Vite, served by FastAPI (which also serves /api/v1).
+# Orbichron image: static frontend built by Vite, served by FastAPI (which also serves /api/v1).
 # The DuckDB warehouse is NOT baked in; mount it at /data (see docker-compose.yml).
 
 FROM node:22-alpine AS frontend
@@ -12,7 +12,7 @@ RUN npm run build
 FROM python:3.13-slim AS runtime
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    WORLDLENS_DATA_DIR=/data
+    ORBICHRON_DATA_DIR=/data
 WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 COPY backend/pyproject.toml backend/uv.lock ./backend/

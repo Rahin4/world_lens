@@ -1,4 +1,4 @@
-// Types and fetch helpers for the WorldLens API (/api/v1).
+// Types and fetch helpers for the Orbichron API (/api/v1).
 
 export type Topic = 'gdp' | 'inflation' | 'trade' | 'energy' | 'context' | 'health' | 'poverty' | 'jobs_education';
 

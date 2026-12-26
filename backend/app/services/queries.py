@@ -1,4 +1,4 @@
-"""Read-only warehouse queries behind the WorldLens API.
+"""Read-only warehouse queries behind the Orbichron API.
 
 All functions take an open DuckDB connection and return plain JSON-ready dicts.
 No function takes raw SQL from the caller; user input is bound as parameters.

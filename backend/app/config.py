@@ -1,4 +1,4 @@
-"""Runtime settings for the WorldLens backend.
+"""Runtime settings for the Orbichron backend.
 
 All paths default to the monorepo layout and can be overridden with environment
 variables (useful for tests and container deployments).
@@ -26,7 +26,7 @@ class Settings:
 
     @property
     def warehouse_path(self) -> Path:
-        return self.data_dir / "warehouse" / "worldlens.duckdb"
+        return self.data_dir / "warehouse" / "orbichron.duckdb"
 
     @property
     def reports_dir(self) -> Path:
@@ -34,9 +34,9 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    data_dir = Path(os.environ.get("WORLDLENS_DATA_DIR", REPO_ROOT / "data")).expanduser().resolve()
+    data_dir = Path(os.environ.get("ORBICHRON_DATA_DIR", REPO_ROOT / "data")).expanduser().resolve()
     catalogue_path = Path(
-        os.environ.get("WORLDLENS_CATALOGUE", BACKEND_DIR / "catalogue" / "catalogue.yaml")
+        os.environ.get("ORBICHRON_CATALOGUE", BACKEND_DIR / "catalogue" / "catalogue.yaml")
     ).expanduser().resolve()
     return Settings(catalogue_path=catalogue_path, data_dir=data_dir)
 

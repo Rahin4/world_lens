@@ -1,5 +1,5 @@
 {
-  "name": "worldlens-root",
+  "name": "orbichron-root",
   "private": true,
   "scripts": {
     "config": "node scripts/sync-config.mjs",

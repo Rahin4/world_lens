@@ -17,14 +17,14 @@ function usePageTitle() {
   const { pathname } = useLocation();
   useEffect(() => {
     const titles: Record<string, string> = {
-      '/': "WorldLens — Explore the world's open data",
-      '/compare': 'Compare countries · WorldLens',
-      '/library': 'Indicator library · WorldLens',
-      '/sources': 'Data sources · WorldLens',
-      '/contact': 'Contact · WorldLens',
+      '/': "Orbichron — The world over time",
+      '/compare': 'Compare countries · Orbichron',
+      '/library': 'Indicator library · Orbichron',
+      '/sources': 'Data sources · Orbichron',
+      '/contact': 'Contact · Orbichron',
     };
     const country = pathname.match(/^\/country\/(\w+)/);
-    document.title = country ? country[1] + ' · WorldLens' : titles[pathname] ?? "WorldLens — Explore the world's open data";
+    document.title = country ? country[1] + ' · Orbichron' : titles[pathname] ?? "Orbichron — The world over time";
   }, [pathname]);
 }
 

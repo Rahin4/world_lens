@@ -1,4 +1,4 @@
-"""Command line interface for the WorldLens open-data pipeline.
+"""Command line interface for the Orbichron open-data pipeline.
 
 Usage (from the ``backend`` directory):
     python -m app.pipeline sync [--source all|world_bank|owid|derived] [--offline] [--skip-validate]
@@ -25,7 +25,7 @@ from app.pipeline.validate import format_report, run_validation, write_report
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m app.pipeline",
-        description="WorldLens open-data ingestion pipeline (World Bank + Our World in Data -> DuckDB).",
+        description="Orbichron open-data ingestion pipeline (World Bank + Our World in Data -> DuckDB).",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 

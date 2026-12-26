@@ -19,7 +19,7 @@ from typing import Any
 
 import httpx
 
-USER_AGENT = "WorldLens/0.1 (open-data pipeline; https://github.com/worldlens)"
+USER_AGENT = "Orbichron/0.1 (open-data pipeline; https://github.com/orbichron)"
 RETRY_STATUS = frozenset({429, 500, 502, 503, 504})
 RETRY_AFTER_CAP_SECONDS = 30.0
 _SAFE_SEGMENT = re.compile(r"^[A-Za-z0-9_.-]+$")

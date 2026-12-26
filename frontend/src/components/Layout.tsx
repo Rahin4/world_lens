@@ -41,9 +41,9 @@ export function Layout({ children }: { children: ReactNode }) {
       </a>
       <header className={`topbar${headerHidden ? ' topbar-hidden' : ''}`} aria-hidden={headerHidden || undefined}>
         <div className="topbar-inner">
-          <Link to="/" className="brand" aria-label="WorldLens home">
+          <Link to="/" className="brand" aria-label="Orbichron home">
             <Logo size={26} />
-            WorldLens
+            Orbichron
           </Link>
           <nav className="nav" aria-label="Main">
             <NavLink to="/" end>
@@ -74,8 +74,8 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="footer">
         <div className="footer-inner footer-grid">
           <div className="footer-brand">
-            <Link to="/" className="footer-brand-name" aria-label="WorldLens home">
-              <Logo size={26} /> WorldLens
+            <Link to="/" className="footer-brand-name" aria-label="Orbichron home">
+              <Logo size={26} /> Orbichron
             </Link>
             <p className="footer-tagline">
               Open economic, energy and climate data for about 235 economies — as maps, rankings and trends you can
@@ -88,7 +88,7 @@ export function Layout({ children }: { children: ReactNode }) {
               rahin4.github.io
             </a>
           </div>
-          <nav className="footer-col" aria-label="Explore WorldLens">
+          <nav className="footer-col" aria-label="Explore Orbichron">
             <h3>Explore</h3>
             <NavLink to="/" end className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><MapIcon size={16} /> Map &amp; trends</NavLink>
             <NavLink to="/compare" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><CompareIcon size={16} /> Compare countries</NavLink>
@@ -112,7 +112,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
         </div>
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} WorldLens · Need Systems</span>
+          <span>© {new Date().getFullYear()} Orbichron · Need Systems</span>
           <span className="footer-bottom-links">
             <Link to="/sources">Sources &amp; method</Link>
             <a href="https://rahin4.github.io/" target="_blank" rel="noopener noreferrer">GitHub ↗</a>

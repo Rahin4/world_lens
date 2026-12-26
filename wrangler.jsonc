@@ -1,10 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "world-lens",
+  "name": "orbichron",
   "compatibility_date": "2026-12-17",
-  // Cloudflare Pages (recommended clean URL https://worldlens-37m.pages.dev) is
+  // Cloudflare Pages (recommended clean URL https://orbichron.pages.dev) is
   // configured in the dashboard, not via this file: create a Pages project
-  // named "worldlens", root directory "frontend", build "npm run build:cf",
+  // named "orbichron", root directory "frontend", build "npm run build:cf",
   // output "dist". This Workers config stays as the backup deployment.
   "assets": {
     "directory": "frontend/dist",

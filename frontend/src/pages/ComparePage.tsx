@@ -504,7 +504,7 @@ export default function ComparePage() {
               />
             </Suspense></NearViewport>
             <ChartExport
-              item={{ targetId: 'compare-line', bundle: 'cartesian', filename: `worldlens-compare-${indicatorA}-trend` }}
+              item={{ targetId: 'compare-line', bundle: 'cartesian', filename: `orbichron-compare-${indicatorA}-trend` }}
             />
             <p className="chart-note muted">
               {indexed
@@ -560,7 +560,7 @@ export default function ComparePage() {
                       item={{
                         targetId: 'compare-group-bars',
                         bundle: 'cartesian',
-                        filename: `worldlens-compare-${indicatorA}-groups-${groupBy}`,
+                        filename: `orbichron-compare-${indicatorA}-groups-${groupBy}`,
                       }}
                     />
                   </div>
@@ -583,7 +583,7 @@ export default function ComparePage() {
                       item={{
                         targetId: 'compare-group-lines',
                         bundle: 'cartesian',
-                        filename: `worldlens-compare-${indicatorA}-groups-${groupBy}-trend`,
+                        filename: `orbichron-compare-${indicatorA}-groups-${groupBy}-trend`,
                       }}
                     />
                   </div>
@@ -647,7 +647,7 @@ export default function ComparePage() {
                 item={{
                   targetId: 'compare-scatter',
                   bundle: 'cartesian',
-                  filename: `worldlens-compare-${indicatorA}-${indicatorB}-scatter`,
+                  filename: `orbichron-compare-${indicatorA}-${indicatorB}-scatter`,
                 }}
               />
             ) : null}
@@ -708,7 +708,7 @@ export default function ComparePage() {
                 item={{
                   targetId: 'compare-growth',
                   bundle: 'cartesian',
-                  filename: `worldlens-compare-${indicatorA}-change`,
+                  filename: `orbichron-compare-${indicatorA}-change`,
                 }}
               />
             ) : null}
@@ -741,7 +741,7 @@ export default function ComparePage() {
               item={{
                 targetId: 'compare-country-bars',
                 bundle: 'cartesian',
-                filename: `worldlens-compare-${indicatorA}-countries`,
+                filename: `orbichron-compare-${indicatorA}-countries`,
               }}
             />
             <p className="chart-note muted">

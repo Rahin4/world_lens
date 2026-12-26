@@ -1,4 +1,4 @@
-// WorldLens API edge cache + keep-alive.
+// Orbichron API edge cache + keep-alive.
 //
 // The browser talks to this Worker, not to Render directly. Read-only
 // /api/v1 answers are cached at the Cloudflare edge, so repeat requests from
@@ -13,10 +13,10 @@
 // Vars (generated from site.config.json by scripts/sync-config.mjs):
 //   API_ORIGIN, CORS_ORIGINS, CORS_ORIGIN_REGEX
 
-const CACHE_NAME = 'worldlens-api-edge-v1';
+const CACHE_NAME = 'orbichron-api-edge-v1';
 const FRESH_MS = 60 * 60 * 1000; // refresh cached answers after 1 hour
 const CACHE_TTL_SECONDS = 24 * 60 * 60; // keep a copy up to 24 hours
-const CACHED_AT = 'x-worldlens-cached-at';
+const CACHED_AT = 'x-orbichron-cached-at';
 
 function allowedOrigins(env) {
   return String(env.CORS_ORIGINS || '')
@@ -171,7 +171,7 @@ export default {
   async scheduled(_controller, env, ctx) {
     const health = String(env.API_ORIGIN).replace(/\/+$/, '') + '/api/health';
     ctx.waitUntil(
-      fetch(health, { headers: { 'user-agent': 'WorldLens keep-alive' } }).catch(() => undefined),
+      fetch(health, { headers: { 'user-agent': 'Orbichron keep-alive' } }).catch(() => undefined),
     );
   },
 };

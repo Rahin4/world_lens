@@ -1,7 +1,7 @@
 """Indicator and source catalogue.
 
 The YAML catalogue is the single source of truth for:
-- which open data sources WorldLens uses and how they are licensed,
+- which open data sources Orbichron uses and how they are licensed,
 - which canonical indicators exist, with units and validation bounds,
 - which upstream indicator code (World Bank code or OWID column) feeds each one.
 """

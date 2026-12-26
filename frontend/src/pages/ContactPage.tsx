@@ -25,9 +25,9 @@ export default function ContactPage() {
     <div className="page contact-page">
       <section className="contact-hero">
         <p className="contact-eyebrow">Contact us</p>
-        <h1>Talk to the team behind WorldLens</h1>
+        <h1>Talk to the team behind Orbichron</h1>
         <p className="contact-lede">
-          WorldLens is a product of Need Systems. Write to us with questions, bug reports, or ideas for new
+          Orbichron is a product of Need Systems. Write to us with questions, bug reports, or ideas for new
           indicators and features.
         </p>
         <div className="contact-actions">
@@ -70,7 +70,7 @@ export default function ContactPage() {
               </dd>
             </div>
           </dl>
-          <a className="btn btn-primary contact-wide" href={`mailto:${EMAIL}?subject=WorldLens%20question`}>
+          <a className="btn btn-primary contact-wide" href={`mailto:${EMAIL}?subject=Orbichron%20question`}>
             Send an email
           </a>
         </article>
@@ -79,7 +79,7 @@ export default function ContactPage() {
           <p className="eyebrow">Product of Need Systems</p>
           <h2>About Need Systems</h2>
           <p>
-            Need Systems builds WorldLens and other data products. WorldLens turns open data from the World Bank and
+            Need Systems builds Orbichron and other data products. Orbichron turns open data from the World Bank and
             Our World in Data into a fast map and chart tool that runs on a read-only data file.
           </p>
           <p className="muted">

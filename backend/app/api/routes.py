@@ -1,4 +1,4 @@
-"""WorldLens REST API routes (/api/v1)."""
+"""Orbichron REST API routes (/api/v1)."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
 [project]
-name = "worldlens-backend"
+name = "orbichron-backend"
 version = "0.1.0"
-description = "WorldLens open-data pipeline and API"
+description = "Orbichron open-data pipeline and API"
 requires-python = ">=3.13"
 dependencies = [
     "duckdb>=1.4",

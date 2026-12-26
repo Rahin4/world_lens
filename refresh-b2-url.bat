@@ -1,7 +1,7 @@
 @echo off
-REM WorldLens - refresh the B2 download URL for Render (run weekly)
+REM Orbichron - refresh the B2 download URL for Render (run weekly)
 REM Double-click, copy the printed URL, then paste it into:
-REM   Render dashboard -> worldlens-api -> Environment -> WORLDLENS_WAREHOUSE_URL -> Save (redeploys)
+REM   Render dashboard -> orbichron-api -> Environment -> ORBICHRON_WAREHOUSE_URL -> Save (redeploys)
 REM No keys are stored in this file. If sign-in is missing, it asks for them in this window only.
 setlocal
 cd /d "%~dp0"
@@ -11,7 +11,7 @@ where b2 >nul 2>&1 || (
   exit /b 1
 )
 set "TOKEN="
-for /f "delims=" %%T in ('b2 bucket get-download-auth --prefix worldlens.duckdb --duration 604800 worldlens 2^>nul') do set "TOKEN=%%T"
+for /f "delims=" %%T in ('b2 bucket get-download-auth --prefix orbichron.duckdb --duration 604800 orbichron 2^>nul') do set "TOKEN=%%T"
 if defined TOKEN goto got_token
 echo.
 echo B2 is not signed in yet on this PC. Sign in once - your keys are used only in this window, never saved in this file.
@@ -21,14 +21,14 @@ if "%B2_APPLICATION_KEY_ID%"=="" goto missing_keys
 if "%B2_APPLICATION_KEY%"=="" goto missing_keys
 b2 account authorize "%B2_APPLICATION_KEY_ID%" "%B2_APPLICATION_KEY%" >nul 2>&1
 set "TOKEN="
-for /f "delims=" %%T in ('b2 bucket get-download-auth --prefix worldlens.duckdb --duration 604800 worldlens 2^>nul') do set "TOKEN=%%T"
+for /f "delims=" %%T in ('b2 bucket get-download-auth --prefix orbichron.duckdb --duration 604800 orbichron 2^>nul') do set "TOKEN=%%T"
 if not defined TOKEN goto failed
 :got_token
 echo.
 echo NEW URL ^(copy all of it^):
-echo https://f005.backblazeb2.com/file/worldlens/worldlens.duckdb?Authorization=%TOKEN%
+echo https://f005.backblazeb2.com/file/orbichron/orbichron.duckdb?Authorization=%TOKEN%
 echo.
-echo Paste it into Render env var WORLDLENS_WAREHOUSE_URL and Save.
+echo Paste it into Render env var ORBICHRON_WAREHOUSE_URL and Save.
 pause
 exit /b 0
 :missing_keys

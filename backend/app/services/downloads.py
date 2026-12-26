@@ -96,7 +96,7 @@ def filename(
         else (countries[0].lower() if len(countries) == 1 else f"{len(countries)}countries")
     )
     span_part = f"{start or 'first'}-{end or 'latest'}"
-    safe = "".join(ch for ch in f"worldlens_{ind_part}_{ctry_part}_{span_part}" if ch.isalnum() or ch in "_-")
+    safe = "".join(ch for ch in f"orbichron_{ind_part}_{ctry_part}_{span_part}" if ch.isalnum() or ch in "_-")
     return f"{safe}.{ext}"
 
 
@@ -127,7 +127,7 @@ def to_json(con: duckdb.DuckDBPyConnection, sql: str, params: list[Any]) -> list
 
 def to_parquet_file(con: duckdb.DuckDBPyConnection, sql: str, params: list[Any]) -> str:
     """Copy the query result to a temporary Parquet file and return its path."""
-    fd, path = tempfile.mkstemp(prefix="worldlens_", suffix=".parquet")
+    fd, path = tempfile.mkstemp(prefix="orbichron_", suffix=".parquet")
     os.close(fd)
     escaped = path.replace("'", "''")
     con.execute(f"COPY ({sql}) TO '{escaped}' (FORMAT PARQUET)", params)

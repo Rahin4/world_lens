@@ -1,4 +1,4 @@
-"""FastAPI application for WorldLens.
+"""FastAPI application for Orbichron.
 
 Run locally (from ``backend``):
     .venv/Scripts/python.exe -m uvicorn app.main:app --reload --port 8000
@@ -80,10 +80,10 @@ def _precompress_dist() -> None:
 _precompress_dist()
 
 app = FastAPI(
-    title="WorldLens API",
+    title="Orbichron API",
     version="0.1.0",
     description=(
-        "Read-only access to the WorldLens analytics warehouse: 105 economic, energy, climate, "
+        "Read-only access to the Orbichron analytics warehouse: 105 economic, energy, climate, "
         "health and poverty indicators for about 235 economies. All data from World Bank WDI and "
         "Our World in Data (CC BY 4.0)."
     ),
@@ -108,26 +108,26 @@ def _cors_origins() -> list[str]:
         "http://127.0.0.1:5173",
     ]
     config = _site_config()
-    # Live Cloudflare Pages project "worldlens" (the clean name is taken by
+    # Live Cloudflare Pages project "orbichron" (the clean name is taken by
     # another account, so Cloudflare added the -37m suffix) and the backup
     # Cloudflare Worker site.
     for key in ("site_url", "backup_site_url"):
         value = str(config.get(key, "")).strip().rstrip("/")
         if value and value not in origins:
             origins.append(value)
-    extra = os.environ.get("WORLDLENS_CORS_ORIGINS", "")
+    extra = os.environ.get("ORBICHRON_CORS_ORIGINS", "")
     origins += [o.strip() for o in extra.split(",") if o.strip()]
     return origins
 
 
 def _cors_origin_regex() -> str:
     """Allow the site origin and its Cloudflare Pages preview subdomains."""
-    site = str(_site_config().get("site_url", "https://worldlens-37m.pages.dev")).strip()
-    host = urlsplit(site).netloc or "worldlens-37m.pages.dev"
+    site = str(_site_config().get("site_url", "https://orbichron.pages.dev")).strip()
+    host = urlsplit(site).netloc or "orbichron.pages.dev"
     return rf"^https://([a-z0-9-]+\.)?{re.escape(host)}$"
 
 
-# Preview deployments of the Pages project, e.g. https://7c82cf05.worldlens-37m.pages.dev
+# Preview deployments of the Pages project, e.g. https://7c82cf05.orbichron.pages.dev
 CORS_ORIGIN_REGEX = _cors_origin_regex()
 
 
@@ -183,7 +183,7 @@ def _mount_frontend() -> None:
         # API-only deployment (frontend on Cloudflare Pages): serve a friendly root.
         @app.get("/", include_in_schema=False)
         def _api_root() -> dict[str, str]:
-            return {"service": "WorldLens API", "status": "ok", "docs": "/docs"}
+            return {"service": "Orbichron API", "status": "ok", "docs": "/docs"}
 
         return
     assets = FRONTEND_DIST / "assets"

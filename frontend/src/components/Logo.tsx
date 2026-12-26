@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** The one WorldLens mark: a lens over a globe. Used in the header, footer, hero and favicon. */
+/** The one Orbichron mark: a lens over a globe. Used in the header, footer, hero and favicon. */
 export function LogoMark({ size = 34 }: { size?: number }) {
   const gid = useId().replace(/[:]/g, '') + 'grad';
   return (

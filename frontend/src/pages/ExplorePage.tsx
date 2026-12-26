@@ -579,14 +579,14 @@ export default function ExplorePage() {
             <span className="hero-brand-icon">
               <Logo size={38} />
             </span>
-            <span className="hero-brand-name">WorldLens</span>
+            <span className="hero-brand-text"><span className="hero-brand-name">Orbichron</span><span className="hero-brand-tagline">The world over time</span></span>
           </div>
           <p className="eyebrow explore-hero-eyebrow">Play with real world data</p>
           <h1>Play with the data. <span className="hero-gradient-text">See the world change.</span></h1>
           <p className="lede explore-hero-lede">
             Pick any indicator, press Play, and watch decades move across the map. Pick a region, zoom in, drag around, click a country, and compare it against the rest — every number keeps its source and license.
           </p>
-          <p className="explore-hero-live"><span className="live-dot" aria-hidden="true" /> Live from the WorldLens warehouse — drag to move, use + and − to zoom in or out, or pick a region. Tap any country.</p>
+          <p className="explore-hero-live"><span className="live-dot" aria-hidden="true" /> Live from the Orbichron warehouse — drag to move, use + and − to zoom in or out, or pick a region. Tap any country.</p>
         </div>
         <div className="explore-hero-globe" aria-hidden="true">
           <div className="hero-globe-ring" />
@@ -664,7 +664,7 @@ export default function ExplorePage() {
                   item={{
                     targetId: 'explore-map',
                     bundle: 'geo',
-                    filename: `worldlens-${indicatorId}-${currentYear ?? 'latest'}-map`,
+                    filename: `orbichron-${indicatorId}-${currentYear ?? 'latest'}-map`,
                   }}
                 />
               ) : null}
@@ -786,7 +786,7 @@ export default function ExplorePage() {
               ) : null}
               {indicator.derived ? (
                 <div className="callout">
-                  <strong>Derived indicator.</strong> Trade balance is calculated by WorldLens as exports minus imports.
+                  <strong>Derived indicator.</strong> Trade balance is calculated by Orbichron as exports minus imports.
                 </div>
               ) : null}
               <p className="muted small">
@@ -854,7 +854,7 @@ export default function ExplorePage() {
                       item={{
                         targetId: 'explore-top-bars',
                         bundle: 'cartesian',
-                        filename: `worldlens-${indicatorId}-${currentYear ?? 'latest'}-top10`,
+                        filename: `orbichron-${indicatorId}-${currentYear ?? 'latest'}-top10`,
                       }}
                     />
                   </div>
@@ -965,7 +965,7 @@ export default function ExplorePage() {
                     item={{
                       targetId: 'explore-trend',
                       bundle: 'cartesian',
-                      filename: `worldlens-${trendIndicator.id}-trend`,
+                      filename: `orbichron-${trendIndicator.id}-trend`,
                     }}
                   />
                 </>
@@ -1006,7 +1006,7 @@ export default function ExplorePage() {
               <span className="pill pill-small">Plain-English guide</span>
             </div>
             <p className="muted">
-              WorldLens shortens very large numbers so they fit on charts. The letter simply replaces a lot of
+              Orbichron shortens very large numbers so they fit on charts. The letter simply replaces a lot of
               zeros — it never changes the real value. For example, <strong>$4.2B</strong> is exactly{' '}
               <strong>$4,200,000,000</strong>.
             </p>
@@ -1041,7 +1041,7 @@ export default function ExplorePage() {
                 <dl>
                   <div><dt>GDP</dt><dd>Gross domestic product — the total value of everything a country produces in a year.</dd></div>
                   <div><dt>Inflation (CPI)</dt><dd>How fast everyday prices (consumer price index) rise over a year.</dd></div>
-                  <div><dt>Trade balance</dt><dd>Exports minus imports (not a World Bank series — calculated by WorldLens).</dd></div>
+                  <div><dt>Trade balance</dt><dd>Exports minus imports (not a World Bank series — calculated by Orbichron).</dd></div>
                   <div><dt>Renewables / low-carbon share</dt><dd>The % of energy or electricity coming from renewable or low-carbon sources.</dd></div>
                   <div><dt><span className="sym">n/a</span> No data</dt><dd>No value was published for that year. It is <strong>not zero</strong> — grey countries on the map mean “no data”.</dd></div>
                   <div><dt>Rank 1</dt><dd>The highest value that year. Rank still depends on whether higher or lower is “better” for that indicator.</dd></div>

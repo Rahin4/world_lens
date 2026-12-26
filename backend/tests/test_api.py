@@ -15,8 +15,8 @@ from app.pipeline.sources.world_bank import CountryRow
 
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch, catalogue):
-    monkeypatch.setenv("WORLDLENS_DATA_DIR", str(tmp_path))
-    db_path = tmp_path / "warehouse" / "worldlens.duckdb"
+    monkeypatch.setenv("ORBICHRON_DATA_DIR", str(tmp_path))
+    db_path = tmp_path / "warehouse" / "orbichron.duckdb"
     con = wh.connect(db_path)
     wh.init_schema(con)
     wh.sync_catalogue(con, catalogue)
@@ -188,7 +188,7 @@ def test_download_csv_json_parquet(client):
     )
     assert csv_response.status_code == 200
     assert csv_response.headers["content-type"].startswith("text/csv")
-    assert "worldlens_gdp_nominal_usd_usa_first-latest.csv" in csv_response.headers["content-disposition"]
+    assert "orbichron_gdp_nominal_usd_usa_first-latest.csv" in csv_response.headers["content-disposition"]
     lines = csv_response.text.strip().splitlines()
     assert lines[0].startswith("indicator_id,indicator_name,unit,iso3,country,year,value,source_id")
     assert "World Bank" in lines[1]  # attribution text is present

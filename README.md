@@ -1,12 +1,12 @@
-# WorldLens
+# Orbichron
 
-<p align="center"><img src="frontend/public/logo.svg" width="110" alt="WorldLens logo"/></p>
+<p align="center"><img src="frontend/public/logo.svg" width="110" alt="Orbichron logo"/></p>
 
-<p align="center"><strong>Play with the data. See the world change.</strong></p>
+<p align="center"><strong>Orbichron — The world over time</strong></p>
 
 Open economic, trade, energy, climate, health and poverty data for 236 economies — as an interactive map, rankings, trends and comparisons you can actually read.
 
-**Live site:** https://worldlens-37m.pages.dev/ · **API:** https://world-lens-api.neede.workers.dev/api/v1 · **Data:** CC BY 4.0 (World Bank + Our World in Data)
+**Live site:** https://orbichron.pages.dev/ · **API:** https://orbichron-api.neede.workers.dev/api/v1 · **Data:** CC BY 4.0 (World Bank + Our World in Data)
 
 ---
 
@@ -120,7 +120,7 @@ All data is open data under **CC BY 4.0** with attribution.
 | Our World in Data — Energy | Consumption/production, electricity mix, renewables |
 | Our World in Data — CO2 & GHG | CO2 (incl. land use), methane, total GHG, temperature change |
 
-Every chart and download carries its source and licence. See the in-app [Sources page](https://worldlens-37m.pages.dev/sources).
+Every chart and download carries its source and licence. See the in-app [Sources page](https://orbichron.pages.dev/sources).
 
 ## Testing & audits
 
@@ -147,5 +147,5 @@ Every chart and download carries its source and licence. See the in-app [Sources
 
 ---
 
-WorldLens presents open data clearly; it does not forecast or make causal claims. Sources remain the World Bank and Our World in Data.
+Orbichron presents open data clearly; it does not forecast or make causal claims. Sources remain the World Bank and Our World in Data.
 

@@ -1,4 +1,4 @@
-/* WorldLens design tokens and layout. Light is the default; dark follows prefers-color-scheme or the toggle. */
+/* Orbichron design tokens and layout. Light is the default; dark follows prefers-color-scheme or the toggle. */
 
 :root {
   --bg: #f4f6f8;
@@ -2782,7 +2782,7 @@ body {
 }
 [data-theme='dark'] .main::before { background: radial-gradient(closest-side, rgba(56,189,248,0.14), transparent); }
 
-/* Hero WorldLens brand icon + name */
+/* Hero Orbichron brand icon + name */
 .hero-brand { display: inline-flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .hero-brand-icon {
   display: inline-flex; align-items: center; justify-content: center;
@@ -3213,7 +3213,7 @@ body {
 
 
 
-/* ---------- Universal WorldLens logo tile ---------- */
+/* ---------- Universal Orbichron logo tile ---------- */
 .logo-tile{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;flex:none;background:linear-gradient(135deg,#0b1e3a,#0e2f4d);box-shadow:0 4px 12px rgba(2,132,199,.35),inset 0 1px 0 rgba(255,255,255,.18);overflow:hidden}
 .logo-tile .logo-mark-svg{display:block}
 .brand .logo-tile{width:34px;height:34px}

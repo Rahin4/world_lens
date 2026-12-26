@@ -10,7 +10,7 @@ interface ThemeValue {
 }
 
 const ThemeContext = createContext<ThemeValue>({ theme: 'light', isDark: false, toggle: () => {}, printPage: () => window.print() });
-const STORAGE_KEY = 'worldlens-theme';
+const STORAGE_KEY = 'orbichron-theme';
 
 function initialTheme(): Theme {
   if (typeof window === 'undefined') return 'light';

@@ -374,7 +374,7 @@ def run_sync(
     http_client = client if client is not None else HttpClient()
     mode = "offline (cached raw snapshots)" if offline else "online"
 
-    _emit(stream, f"WorldLens sync run {run_id} - source={source}, mode={mode}, year={year}")
+    _emit(stream, f"Orbichron sync run {run_id} - source={source}, mode={mode}, year={year}")
     con = wh.connect(settings.warehouse_path)
     report: ValidationReport | None = None
     report_paths: tuple | None = None

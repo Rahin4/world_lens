@@ -23,7 +23,7 @@ export default function SourcesPage() {
           <p className="eyebrow">Sources &amp; about</p>
           <h1>Where the numbers come from</h1>
           <p className="lede">
-            WorldLens is a read-only explorer of open economic, trade, energy, and climate data. Every value comes
+            Orbichron is a read-only explorer of open economic, trade, energy, and climate data. Every value comes
             from a free, keyless open source. Nothing is edited by hand.
           </p>
         </div>
@@ -89,7 +89,7 @@ export default function SourcesPage() {
               income groups are flagged and never stored as observations.
             </li>
             <li>
-              <strong>Trade balance is derived</strong> by WorldLens as exports minus imports of goods and services.
+              <strong>Trade balance is derived</strong> by Orbichron as exports minus imports of goods and services.
             </li>
             <li>
               <strong>Data is annual and lags.</strong> Most series end in 2024 or 2025, and some report with a lag
@@ -114,7 +114,7 @@ export default function SourcesPage() {
       </div>
 
       <section className="card" aria-label="Attribution notice">
-        <h2>How to cite WorldLens</h2>
+        <h2>How to cite Orbichron</h2>
         <p>
           When you reuse a value or a download, keep the source name, the attribution text, and the license from the
           download file. Each chart in the app carries the attribution of its source, and each download includes{' '}

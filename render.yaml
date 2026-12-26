@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: worldlens-api
+    name: orbichron-api
     runtime: python
     plan: free
     buildCommand: pip install --no-cache-dir -r requirements.txt
@@ -9,9 +9,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.0
-      - key: WORLDLENS_DATA_DIR
-        value: /tmp/worldlens-data
-      - key: WORLDLENS_WAREHOUSE_URL
-        sync: false  # set in dashboard: B2 presigned URL (or public object URL) of worldlens.duckdb (raw or gzip-compressed; detected on download)
-      - key: WORLDLENS_CORS_ORIGINS
+      - key: ORBICHRON_DATA_DIR
+        value: /tmp/orbichron-data
+      - key: ORBICHRON_WAREHOUSE_URL
+        sync: false  # set in dashboard: B2 presigned URL (or public object URL) of orbichron.duckdb (raw or gzip-compressed; detected on download)
+      - key: ORBICHRON_CORS_ORIGINS
         sync: false  # extra CORS origins; the main site + backup URLs come from site.config.json

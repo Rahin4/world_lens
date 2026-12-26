@@ -1,4 +1,4 @@
--- WorldLens DuckDB schema: a small star schema around fact_observation.
+-- Orbichron DuckDB schema: a small star schema around fact_observation.
 -- Observation grain: one row per indicator x country x year x source.
 
 CREATE TABLE IF NOT EXISTS dim_source (

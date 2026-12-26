@@ -1,4 +1,4 @@
-"""Data-quality checks for the WorldLens warehouse.
+"""Data-quality checks for the Orbichron warehouse.
 
 Validation is intentionally strict: a missing indicator, a stale series, a value
 outside the catalogue bounds, or a broken accounting identity fails the pipeline
