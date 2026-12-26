@@ -306,13 +306,10 @@ export default function MapChart({
     if (!card || !wrap) return;
     const rect = wrap.getBoundingClientRect();
     const x = clientX - rect.left, y = clientY - rect.top;
-    // Small screens: dock the card as a compact sheet pinned to the bottom of
-    // the map (left:8/right:8/top:auto set in CSS) — positioned by the tap
-    // point it would overflow a phone screen and cover the whole map.
-    if (rect.width < 560 && rect.height < 560) {
-      card.style.transform = 'translate(8px,' + Math.max(0, rect.height - card.offsetHeight - 8) + 'px)';
-      return;
-    }
+    // Small screens: CSS docks the card as a bottom sheet (left/right/bottom
+    // set in the stylesheet, transform forced to none). JS must not set a
+    // tap-point transform here or the card slides half off the screen.
+    if (rect.width < 760) return;
     const flipX = x > rect.width - 320, flipY = y > rect.height - 210;
     card.style.transform = 'translate(' + (flipX ? x - 296 : x + 16) + 'px,' + (flipY ? y - 176 : y + 14) + 'px)';
   };

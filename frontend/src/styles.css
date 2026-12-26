@@ -3829,3 +3829,20 @@ img, svg, canvas { max-width: 100%; }
 @media (max-width: 400px) {
   .map-hover-meta { display:none; }
 }
+
+/* ============================================================
+   Mobile country sheet: CSS-docked, fully on-screen (fix for
+   the half-off-screen card). !important transform:none beats
+   any inline tap-point transform the JS may have set.
+   ============================================================ */
+@media (max-width: 760px) {
+  .map-hover-card {
+    left: 8px !important;
+    right: 8px !important;
+    top: auto !important;
+    bottom: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    transform: none !important;
+  }
+}
