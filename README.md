@@ -32,6 +32,7 @@ Grey on the map means *no data that year* — never zero.
 | Map | Custom canvas renderer, 50 m borders, full device-pixel-ratio (pin-sharp on HD phones), viewport-culled redraws |
 | Charts | Lightweight hand-built SVG (no chart library) — bars, lines, bubble scatter, overview |
 | Mobile | Big full-bleed map, page scrolls when swiping on the map, bottom-sheet country card, 44px tap targets |
+| Zoom reliability | Aspect-correct pinch/drag zoom; viewport culling uses the actually-shown lon/lat area (countries no longer vanish on mobile zoom) |
 | Performance | Edge-cached API (country profiles ~30ms cached), near-viewport chart loading, idle geometry preload, service-worker cache |
 | Security | CSP + security headers, anchored CORS (look-alike origins blocked), parameterized SQL, `npm audit` clean |
 
@@ -132,7 +133,17 @@ Every chart and download carries its source and licence. See the in-app [Sources
 - Single-click selects, double-click opens — this rule applies to the map, bars, line charts and scatter. Double-tap window is 400 ms.
 - The canvas map must stay clamped to its region base view; countries are tested in lon/lat degrees (hit-test) — never mix degrees with projected coordinates.
 - Mobile: vertical swipe on the map scrolls the page (`touch-action: pan-y`); the country card is a CSS-docked bottom sheet under 760px — JS must not set a tap-point transform there.
+- Zoom/pan must use ONE units-per-pixel scale (the renderer's fit scale); scaling lon and lat independently makes pinch drift and drop countries.
+- Viewport culling must test against the actually-shown area derived from the render transform — the raw view rect is smaller than the shown area on tall canvases, which made countries disappear on mobile zoom (fixed in `344e141`).
 - Missing values always render as “No data”, never 0; grey on the map means no data.
+
+
+## Recent fixes
+
+- **Mobile zoom country disappearance (fixed):** aspect-correct zoom/pan plus culling against the actually-shown area — countries no longer vanish when pinching on phones.
+- **Invisible map (Tier 1 regression, fixed):** culling compared degree bboxes to projected coords; now culls in degrees with the coastline pass restored.
+- **Overlapping chart text (fixed):** adaptive legend columns with truncated names, capped bar label columns, adaptive scatter/overview margins.
+- **Whole-site audit:** legacy coarse-pointer touch rules neutralized, security headers deduped, dead Plotly code removed.
 
 ---
 
