@@ -51,6 +51,14 @@ function prefetchExploreFirstScreen() {
 
 prefetchExploreFirstScreen();
 
+// Offline-friendly API cache: repeat visits paint instantly from the
+// service-worker cache and refresh data in the background.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
+
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element #root not found');
 

@@ -84,7 +84,12 @@ app = FastAPI(
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
 def _cors_origins() -> list[str]:
-    origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    origins = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://worldlens.pages.dev",
+        "https://world-lens.rahin4464.workers.dev",
+    ]
     extra = os.environ.get("WORLDLENS_CORS_ORIGINS", "")
     origins += [o.strip() for o in extra.split(",") if o.strip()]
     return origins

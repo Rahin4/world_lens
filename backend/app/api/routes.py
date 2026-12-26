@@ -21,7 +21,7 @@ router = APIRouter(prefix="/api/v1")
 
 # Read-only answers can be cached for a short time: only the offline pipeline
 # changes the warehouse. Cloudflare and the browser may reuse an answer this long.
-DATA_CACHE_CONTROL = "public, max-age=600, stale-while-revalidate=3600"
+DATA_CACHE_CONTROL = "public, max-age=3600, stale-while-revalidate=86400"
 
 
 def _handle[T](fn: Callable[..., T], *args: Any, **kwargs: Any) -> T:

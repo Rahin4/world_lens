@@ -1,40 +1,15 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-/**
- * Add a modulepreload link for the Plotly map bundle to index.html. The browser
- * then downloads it together with the app code on the first visit instead of
- * after the map data arrives. The file name has a content hash, so the plugin
- * reads it from the build bundle.
- */
-function preloadMapBundle(): Plugin {
-  return {
-    name: 'worldlens-preload-map-bundle',
-    transformIndexHtml: {
-      order: 'post',
-      handler(html, ctx) {
-        const chunk = ctx.bundle
-          ? Object.values(ctx.bundle).find((item) => item.type === 'chunk' && item.name === 'plotly-geo.min')
-          : undefined;
-        if (!chunk || chunk.type !== 'chunk') return html;
-        return {
-          html,
-          tags: [
-            {
-              tag: 'link',
-              attrs: { rel: 'modulepreload', crossorigin: '', href: `/${chunk.fileName}` },
-              injectTo: 'head',
-            },
-          ],
-        };
-      },
-    },
-  };
-}
+// NOTE: Plotly bundles (plotly-geo ~1.34MB, plotly-cartesian ~1.35MB) are
+// intentionally NOT preloaded in index.html. Each chart component is
+// React.lazy()-loaded by its page, so the browser only downloads the bundle
+// it actually renders: the Explore map needs geo only, and cartesian loads
+// when a bar/line/scatter chart scrolls into view (useNearViewport).
 
 // Dev server proxies /api to the FastAPI backend on port 8000.
 export default defineConfig({
-  plugins: [react(), preloadMapBundle()],
+  plugins: [react()],
   server: {
     host: '127.0.0.1',
     port: 5173,
