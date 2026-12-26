@@ -1,116 +1,50 @@
 import { useMemo, useRef, useState } from 'react';
-import createPlotlyComponent from 'react-plotly.js/factory';
-import Plotly from 'plotly.js-cartesian-dist-min';
 import { niceTicks, tickFormat } from '../lib/format';
-import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
+import { chartTheme, SERIES_COLORS } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
+import { useChartWidth } from './useChartWidth';
 
-const Plot = createPlotlyComponent(Plotly);
+export interface BarItem { id: string; label: string; title?: string; value: number; color?: string; note?: string; }
 
-export interface BarItem {
-  id: string;
-  label: string;
-  title?: string;
-  value: number;
-  color?: string;
-  note?: string;
-}
+interface Props { items: BarItem[]; format: (value: number) => string; height?: number; xTitle?: string; compact?: boolean; onSelect?: (id: string) => void; }
 
-interface Props {
-  items: BarItem[];
-  format: (value: number) => string;
-  height?: number;
-  xTitle?: string;
-  compact?: boolean;
-  onSelect?: (id: string) => void;
-}
-
-/** Horizontal bar chart, with the largest bar at the top. */
+/** Horizontal bars (lightweight SVG, largest at top). Single click selects; double-click/double-tap opens. */
 export default function BarChart({ items, format, height = 320, xTitle, compact = false, onSelect }: Props) {
   const { isDark } = useTheme();
   const t = chartTheme(isDark);
-
-  const ordered = useMemo(() => [...items].sort((a, b) => a.value - b.value), [items]);
+  const { ref, width } = useChartWidth();
+  const ordered = useMemo(() => [...items].sort((a, b) => b.value - a.value), [items]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoverId, setHoverId] = useState<string | null>(null);
   const lastClickRef = useRef<{ id: string; time: number } | null>(null);
   const selectedItem = ordered.find((d) => d.id === selectedId);
-
-  const figure = useMemo(() => {
-    const longest = Math.max(...ordered.map((d) => d.label.length), 1);
-    const leftMargin = Math.min(compact ? 138 : 200, Math.max(52, longest * (compact ? 5.7 : 6.4) + 16));
-    const trace = {
-      type: 'bar',
-      orientation: 'h',
-      x: ordered.map((d) => d.value),
-      y: ordered.map((d) => d.label),
-      customdata: ordered.map((d) => [format(d.value), d.note ?? '', d.title ?? d.label]),
-      marker: { color: ordered.map((d, i) => (d.id === selectedId ? '#f59e0b' : d.color ?? t.colors[i % t.colors.length])) },
-      hovertemplate: '<b>%{customdata[2]}</b><br>%{customdata[0]}<br>%{customdata[1]}<extra></extra>',
-      hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
-    };
-    const xmax = ordered.length ? Math.max(...ordered.map((d) => d.value)) : 0;
-    const xtickVals = xmax > 0 ? niceTicks(0, xmax) : [];
-    const xticks = xtickVals.length > 1 ? { tickvals: xtickVals, ticktext: xtickVals.map(tickFormat) } : {};
-    const layout = {
-      height,
-      margin: { l: leftMargin, r: 16, t: 8, b: 36 },
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      font: { family: 'inherit', color: t.text, size: 12 },
-      showlegend: false,
-      bargap: 0.3,
-      // Rows are read-only: a touch or drag must not move or zoom the bars.
-      dragmode: false as const,
-      xaxis: {
-        title: { text: xTitle ?? '', font: { size: 11 } },
-        ...xticks,
-        gridcolor: t.grid,
-        zeroline: false,
-        linecolor: t.border,
-        tickfont: { size: 11 },
-        fixedrange: true,
-      },
-      yaxis: { tickfont: { size: compact ? 10 : 11 }, gridcolor: 'rgba(0,0,0,0)', fixedrange: true },
-    };
-    return { trace, layout };
-  }, [ordered, format, height, xTitle, t, compact, selectedId]);
-
-  if (ordered.length === 0) {
-    return (
-      <div className="chart-empty" style={{ height }}>
-        <p>No data to plot for the current selection.</p>
-      </div>
-    );
-  }
-
+  const hoverItem = ordered.find((d) => d.id === hoverId);
+  if (!ordered.length) return <div className="chart-empty" style={{ height }}><p>No data to plot for the current selection.</p></div>;
+  const longest = Math.max(...ordered.map((d) => d.label.length), 1);
+  const labelW = Math.min(compact ? 132 : 190, Math.max(52, longest * (compact ? 5.7 : 6.4) + 12));
+  const right = 48; const bottom = xTitle ? 42 : 28; const top = 8;
+  const plotW = Math.max(80, width - labelW - right); const plotH = Math.max(40, height - top - bottom);
+  const values = ordered.map((d) => d.value).filter(Number.isFinite);
+  const minV = Math.min(0, ...values); const maxV = Math.max(0, ...values); const span = maxV - minV || 1;
+  const x = (v: number) => labelW + ((v - minV) / span) * plotW;
+  const ticks = niceTicks(minV, maxV); const rowH = plotH / ordered.length; const barH = Math.max(6, rowH * 0.62);
+  const handle = (item: BarItem) => { const now = Date.now(); const last = lastClickRef.current; if (last && last.id === item.id && now - last.time < 400) { lastClickRef.current = null; onSelect?.(item.id); return; } lastClickRef.current = { id: item.id, time: now }; setSelectedId(item.id); };
   return (
-    <div className="bars-chart">
-      <Plot
-        data={[figure.trace]}
-        layout={figure.layout}
-        config={{ ...PLOTLY_CONFIG, displayModeBar: false, scrollZoom: false }}
-        style={{ width: '100%', height }}
-        useResizeHandler
-        onClick={(event: { points?: { pointIndex?: number }[] }) => {
-          const index = event?.points?.[0]?.pointIndex;
-          const item = index != null ? ordered[index] : undefined;
-          if (!item) return;
-          const now = Date.now();
-          const last = lastClickRef.current;
-          if (last && last.id === item.id && now - last.time < 400) {
-            lastClickRef.current = null;
-            onSelect?.(item.id); // double-click / double-tap: open the country page
-            return;
-          }
-          lastClickRef.current = { id: item.id, time: now };
-          setSelectedId(item.id); // single click/tap: highlight the bar only
-        }}
-      />
-      {selectedItem ? (
-        <p className="bars-selected-hint" role="status">
-          <strong>{selectedItem.label}</strong> · {format(selectedItem.value)} — double-click / double-tap to open the full profile →
-        </p>
-      ) : null}
-    </div>
-  );
+    <div className="bars-chart wl-chart" ref={ref}>
+      <svg className="wl-svg" width={width} height={height} viewBox={"0 0 " + width + " " + height} role="img" aria-label="Bar chart">
+        {ticks.map((tick) => <g key={tick}><line x1={x(tick)} y1={top} x2={x(tick)} y2={top + plotH} stroke={t.grid} strokeWidth="1" /><text x={x(tick)} y={height - (xTitle ? 18 : 8)} textAnchor="middle" fontSize="11" fill={t.muted}>{tickFormat(tick)}</text></g>)}
+        {minV < 0 ? <line x1={x(0)} y1={top} x2={x(0)} y2={top + plotH} stroke={t.border} strokeWidth="1.2" /> : null}
+        {ordered.map((d, i) => { const y = top + i * rowH + (rowH - barH) / 2; const x0 = Math.min(x(0), x(d.value)); const wbar = Math.max(1, Math.abs(x(d.value) - x(0))); const fill = d.id === selectedId ? '#f59e0b' : d.color ?? t.colors[i % t.colors.length]; return (
+          <g key={d.id} className="wl-point" onClick={() => handle(d)} onMouseEnter={() => setHoverId(d.id)} onMouseLeave={() => setHoverId(null)}>
+            <title>{(d.title ?? d.label) + ': ' + format(d.value) + (d.note ? ' (' + d.note + ')' : '')}</title>
+            <rect x={labelW - 6} y={Math.max(top, y - 3)} width={Math.max(6, width - labelW - right + 6)} height={barH + 6} fill="transparent" />
+            <text x={labelW - 8} y={y + barH / 2 + 4} textAnchor="end" fontSize={compact ? 11 : 12} fill={t.text}>{d.label}</text>
+            <rect x={x0} y={y} width={wbar} height={barH} rx="3" fill={fill} opacity={d.id === hoverId || !hoverId ? 1 : 0.72} />
+            <text x={x(d.value) + (d.value >= 0 ? 5 : -5)} y={y + barH / 2 + 4} textAnchor={d.value >= 0 ? 'start' : 'end'} fontSize="11" fill={t.muted}>{format(d.value)}</text>
+          </g>); })}
+        {xTitle ? <text x={labelW + plotW / 2} y={height - 4} textAnchor="middle" fontSize="11" fill={t.muted}>{xTitle}</text> : null}
+      </svg>
+      {hoverItem && hoverItem.id !== selectedId ? <p className="bars-selected-hint" role="status"><strong>{hoverItem.label}</strong> · {format(hoverItem.value)}{hoverItem.note ? ' · ' + hoverItem.note : ''}</p> : null}
+      {selectedItem ? <p className="bars-selected-hint" role="status"><strong>{selectedItem.label}</strong> · {format(selectedItem.value)} — double-click / double-tap to open the full profile →</p> : null}
+    </div>);
 }

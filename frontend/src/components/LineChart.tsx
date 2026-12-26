@@ -1,145 +1,50 @@
 import { useMemo, useRef, useState } from 'react';
-import createPlotlyComponent from 'react-plotly.js/factory';
-import Plotly from 'plotly.js-cartesian-dist-min';
 import { axisTitle, formatValue, niceTicks, tickFormat } from '../lib/format';
-import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
+import { chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
+import { useChartWidth } from './useChartWidth';
 
-const Plot = createPlotlyComponent(Plotly);
+export interface LineSeries { name: string; points: [number, number][]; color?: string; dash?: 'solid' | 'dot' | 'dash'; }
 
-export interface LineSeries {
-  name: string;
-  points: [number, number][];
-  color?: string;
-  dash?: 'solid' | 'dot' | 'dash';
-}
+interface Props { series: LineSeries[]; onSelectPoint?: (seriesName: string, year: number, value: number) => void; onOpenPoint?: (seriesName: string, year: number, value: number) => void; unit: string; decimals: number; yTitle?: string; height?: number; xTitle?: string; compact?: boolean; }
 
-interface Props {
-  series: LineSeries[];
-  /** Single click/tap on a point: select it (shows a preview hint).
-      Double-click/double-tap fires onOpenPoint (e.g. open the country page). */
-  onSelectPoint?: (seriesName: string, year: number, value: number) => void;
-  onOpenPoint?: (seriesName: string, year: number, value: number) => void;
-  unit: string;
-  decimals: number;
-  yTitle?: string;
-  height?: number;
-  xTitle?: string;
-  compact?: boolean;
-}
-
-/** Time-series line chart (cartesian Plotly bundle, lazy-loaded by the page). */
-export default function LineChart({
-  series,
-  unit,
-  decimals,
-  yTitle,
-  height = 360,
-  xTitle = 'Year',
-  compact = false,
-  onSelectPoint,
-  onOpenPoint,
-}: Props) {
-  const { isDark } = useTheme();
-  const t = chartTheme(isDark);
+/** Time-series lines (lightweight SVG). Single click selects a point; double-click/double-tap opens it. */
+export default function LineChart({ series, unit, decimals, yTitle, height = 360, xTitle = 'Year', compact = false, onSelectPoint, onOpenPoint }: Props) {
+  const { isDark } = useTheme(); const t = chartTheme(isDark); const { ref, width } = useChartWidth();
   const lastClickRef = useRef<{ name: string; time: number } | null>(null);
   const [selected, setSelected] = useState<{ name: string; year: number; value: number } | null>(null);
-
-  const figure = useMemo(() => {
-    const legendRows = Math.ceil(series.length / (compact ? 2 : 4));
-    const topMargin = 30 + legendRows * 18;
-    const traces = series.map((s, index) => ({
-      type: 'scatter',
-      mode: 'lines+markers',
-      name: s.name,
-      x: s.points.map((p) => p[0]),
-      y: s.points.map((p) => p[1]),
-      customdata: s.points.map((p) => formatValue(p[1], unit, decimals)),
-      line: { color: s.color ?? t.colors[index % t.colors.length], width: 2, dash: s.dash ?? 'solid' },
-      marker: { color: s.color ?? t.colors[index % t.colors.length], size: 7, line: { color: t.paper, width: 1.2 } },
-      hovertemplate: '<b>%{fullData.name}</b><br>%{x}: %{customdata}<extra></extra>',
-      connectgaps: false,
-    }));
-
-    const allY = series.flatMap((s) => s.points.map((p) => p[1])).filter((v) => Number.isFinite(v));
-    const ytickVals = allY.length ? niceTicks(Math.min(...allY), Math.max(...allY)) : [];
-    const yTicks = ytickVals.length > 1 ? { tickvals: ytickVals, ticktext: ytickVals.map(tickFormat) } : {};
-    const layout = {
-      height,
-      margin: { l: compact ? 56 : 68, r: compact ? 10 : 16, t: topMargin, b: 46 },
-      paper_bgcolor: 'rgba(0,0,0,0)',
-      plot_bgcolor: 'rgba(0,0,0,0)',
-      font: { family: 'inherit', color: t.text, size: 12 },
-      // Read-only chart: hover/touch/drag never zoom or pan. Only a click/
-      // tap on a point selects (onClick below).
-      dragmode: false as const,
-      hovermode: 'x unified',
-      hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
-      legend: {
-        orientation: 'h',
-        x: 0,
-        y: 1.02,
-        yanchor: 'bottom',
-        font: { size: compact ? 10 : 11, color: t.text },
-        bgcolor: 'rgba(0,0,0,0)',
-      },
-      xaxis: { title: { text: xTitle, font: { size: 11 } }, gridcolor: t.grid, zeroline: false, linecolor: t.border, tickfont: { size: 11 }, tickformat: 'd', dtick: compact ? undefined : 5, tickangle: compact ? -35 : 0, fixedrange: true },
-      yaxis: {
-        title: { text: yTitle ?? axisTitle(unit), font: { size: 11 } },
-        ...yTicks,
-        gridcolor: t.grid,
-        zeroline: true,
-        zerolinecolor: t.grid,
-        tickfont: { size: 11 },
-        fixedrange: true,
-      },
-    };
-    return { traces, layout };
-  }, [series, unit, decimals, yTitle, height, xTitle, t, compact]);
-
-  if (series.every((s) => s.points.length === 0)) {
-    return (
-      <div className="chart-empty" style={{ height }}>
-        <p>No data to plot for the current selection.</p>
-      </div>
-    );
-  }
-
-  const openable = Boolean(onOpenPoint);
+  const [hover, setHover] = useState<{ name: string; year: number; value: number } | null>(null);
+  const model = useMemo(() => {
+    const allX = series.flatMap((s) => s.points.map((p) => p[0])).filter(Number.isFinite);
+    const allY = series.flatMap((s) => s.points.map((p) => p[1])).filter(Number.isFinite);
+    if (!allX.length || !allY.length) return null;
+    const minX = Math.min(...allX), maxX = Math.max(...allX), minY = Math.min(...allY), maxY = Math.max(...allY);
+    const yTicks = niceTicks(minY, maxY); const pad = (maxY - minY) * 0.06 || 1;
+    return { minX, maxX, minY: minY - pad, maxY: maxY + pad, yTicks };
+  }, [series]);
+  if (series.every((s) => s.points.length === 0) || !model) return <div className="chart-empty" style={{ height }}><p>No data to plot for the current selection.</p></div>;
+  const legendRows = Math.ceil(series.length / (compact ? 2 : 4)); const top = 24 + legendRows * (compact ? 16 : 18);
+  const left = compact ? 58 : 70; const right = compact ? 12 : 18; const bottom = 48;
+  const plotW = Math.max(80, width - left - right); const plotH = Math.max(40, height - top - bottom);
+  const { minX, maxX, minY, maxY } = model; const spanX = maxX - minX || 1; const spanY = maxY - minY || 1;
+  const x = (year: number) => left + ((year - minX) / spanX) * plotW; const y = (v: number) => top + (1 - (v - minY) / spanY) * plotH;
+  const xStep = compact ? 10 : 5; const xTicks: number[] = []; for (let yr = Math.ceil(minX / xStep) * xStep; yr <= maxX; yr += xStep) xTicks.push(yr); if (!xTicks.length) xTicks.push(minX, maxX);
+  const handle = (name: string, year: number, value: number) => { const now = Date.now(); const last = lastClickRef.current; if (last && last.name === name && now - last.time < 400) { lastClickRef.current = null; if (onOpenPoint) onOpenPoint(name, year, value); else onSelectPoint?.(name, year, value); return; } lastClickRef.current = { name, time: now }; setSelected({ name, year, value }); onSelectPoint?.(name, year, value); };
+  const shown = hover ?? selected;
   return (
-    <div className="line-chart-wrap">
-    <Plot
-      data={figure.traces}
-      layout={figure.layout}
-      config={{ ...PLOTLY_CONFIG, scrollZoom: false, displayModeBar: false }}
-      style={{ width: '100%', height }}
-      useResizeHandler
-      onClick={(event: { points?: { curveNumber?: number; x?: number | string; y?: number }[] }) => {
-        const point = event?.points?.[0];
-        if (!point || point.curveNumber == null) return;
-        const s = series[point.curveNumber];
-        const year = typeof point.x === 'number' ? point.x : Number(point.x);
-        const value = typeof point.y === 'number' ? point.y : Number.NaN;
-        if (!s || !Number.isFinite(year) || !Number.isFinite(value)) return;
-        const now = Date.now();
-        const last = lastClickRef.current;
-        if (last && last.name === s.name && now - last.time < 400) {
-          lastClickRef.current = null;
-          // Double-click / double-tap: open (profile navigation lives in the page)
-          if (onOpenPoint) onOpenPoint(s.name, year, value);
-          else onSelectPoint?.(s.name, year, value);
-          return;
-        }
-        lastClickRef.current = { name: s.name, time: now };
-        setSelected({ name: s.name, year, value }); // single click/tap: select only
-        onSelectPoint?.(s.name, year, value);
-      }}
-    />
-    {openable && selected ? (
-      <p className="bars-selected-hint" role="status">
-        <strong>{selected.name}</strong> ({selected.year}): {formatValue(selected.value, unit, decimals)} — double-click / double-tap to open the full profile →
-      </p>
-    ) : null}
-    </div>
-  );
+    <div className="line-chart-wrap wl-chart" ref={ref}>
+      <svg className="wl-svg" width={width} height={height} viewBox={"0 0 " + width + " " + height} role="img" aria-label="Line chart">
+        {series.length > 1 ? series.map((s, i) => { const perRow = compact ? 2 : 4; const lx = left + (i % perRow) * (plotW / perRow); const ly = 14 + Math.floor(i / perRow) * (compact ? 16 : 18); const c = s.color ?? t.colors[i % t.colors.length]; return <g key={s.name}><line x1={lx} y1={ly} x2={lx + 18} y2={ly} stroke={c} strokeWidth="3" strokeDasharray={s.dash === 'dash' ? '5 3' : s.dash === 'dot' ? '1.5 3' : undefined} /><text x={lx + 24} y={ly + 4} fontSize="11" fill={t.text}>{s.name}</text></g>; }) : null}
+        {model.yTicks.map((tick) => <g key={tick}><line x1={left} y1={y(tick)} x2={left + plotW} y2={y(tick)} stroke={t.grid} strokeWidth="1" /><text x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill={t.muted}>{tickFormat(tick)}</text></g>)}
+        {xTicks.map((yr) => <text key={yr} x={x(yr)} y={height - (xTitle ? 16 : 8)} textAnchor="middle" fontSize="11" fill={t.muted} transform={compact ? "rotate(-35 " + x(yr) + " " + (height - 16) + ")" : undefined}>{yr}</text>)}
+        {series.map((s, idx) => { const c = s.color ?? t.colors[idx % t.colors.length]; const segs: string[] = []; let cur = ''; const pt = (year: number, v: number) => x(year).toFixed(1) + ',' + y(v).toFixed(1); for (const [year, v] of s.points) { if (!Number.isFinite(v)) { if (cur) segs.push(cur); cur = ''; continue; } cur += (cur ? ' L' : 'M') + pt(year, v) + ' '; } if (cur) segs.push(cur); return (
+          <g key={s.name}>
+            {segs.map((d, i) => <path key={i} d={d} fill="none" stroke={c} strokeWidth="2" strokeDasharray={s.dash === 'dash' ? '6 4' : s.dash === 'dot' ? '2 4' : undefined} strokeLinejoin="round" strokeLinecap="round" />)}
+            {s.points.filter((p) => Number.isFinite(p[1])).map(([year, v]) => <g key={year} className="wl-point" onClick={() => handle(s.name, year, v)} onMouseEnter={() => setHover({ name: s.name, year, value: v })} onMouseLeave={() => setHover(null)}><title>{s.name + ' ' + year + ': ' + formatValue(v, unit, decimals)}</title><circle cx={x(year)} cy={y(v)} r="9" fill="transparent" /><circle cx={x(year)} cy={y(v)} r={hover?.name === s.name && hover?.year === year ? 5 : 3.5} fill={c} stroke={t.paper} strokeWidth="1.2" /></g>)}
+          </g>); })}
+        <text x={left + plotW / 2} y={height - 3} textAnchor="middle" fontSize="11" fill={t.muted}>{xTitle}</text>
+        <text x={14} y={top + plotH / 2} textAnchor="middle" fontSize="11" fill={t.muted} transform={"rotate(-90 14 " + (top + plotH / 2) + ")"}>{yTitle ?? axisTitle(unit)}</text>
+      </svg>
+      {shown ? <p className="bars-selected-hint" role="status"><strong>{shown.name}</strong> ({shown.year}): {formatValue(shown.value, unit, decimals)}{onOpenPoint && selected && shown.name === selected.name && shown.year === selected.year ? ' — double-click / double-tap to open the full profile →' : ''}</p> : null}
+    </div>);
 }

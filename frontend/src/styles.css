@@ -3859,3 +3859,9 @@ img, svg, canvas { max-width: 100%; }
   .map-wrap .map-canvas,
   .map-canvas-wrap { touch-action: pan-y !important; }
 }
+
+/* Lightweight SVG charts (Tier 1): crisp at any density, no chart library. */
+.wl-chart { width: 100%; }
+.wl-svg { display: block; max-width: 100%; overflow: visible; }
+.wl-point { cursor: pointer; }
+.wl-point:hover text { font-weight: 600; }

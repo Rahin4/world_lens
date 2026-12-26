@@ -1,102 +1,36 @@
 import { useMemo } from 'react';
-import createPlotlyComponent from 'react-plotly.js/factory';
-import Plotly from 'plotly.js-cartesian-dist-min';
 import { axisTitle, formatValue, niceTicks, tickFormat } from '../lib/format';
-import { PLOTLY_CONFIG, chartTheme, SERIES_COLORS } from '../lib/theme';
+import { chartTheme, SERIES_COLORS } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
+import { useChartWidth } from './useChartWidth';
 
-const Plot = createPlotlyComponent(Plotly);
+export interface OverviewSeries { id: string; name: string; unit: string; decimals: number; points: [number, number][]; }
+interface Props { series: OverviewSeries[]; selectedId?: string; height?: number; compact?: boolean; }
 
-export interface OverviewSeries {
-  id: string;
-  name: string;
-  unit: string;
-  decimals: number;
-  points: [number, number][];
-
-}
-interface Props {
-  series: OverviewSeries[];
-  /** The single indicator to draw cleanly (defaults to the first series). */
-  selectedId?: string;
-  height?: number;
-  compact?: boolean;
-}
-
-/**
- * One median line at a time, with one honest axis: title = indicator name,
- * ticks compact ("5.2K", "1.5M"). Drawing six differently-scaled series on six
- * overlapping axes made every axis label unreadable, so the overview now
- * follows the active stat card instead. Hover gives the exact formatted value.
- */
+/** One median line at a time with one honest axis (lightweight SVG). Follows the active stat card. */
 export default function OverviewChart({ series, selectedId, height = 300, compact = false }: Props) {
-  const { isDark } = useTheme();
-  const t = chartTheme(isDark);
+  const { isDark } = useTheme(); const t = chartTheme(isDark); const { ref, width } = useChartWidth();
   const chosen = useMemo(() => series.filter((s) => s.points.length > 1), [series]);
   const active = chosen.find((s) => s.id === selectedId) ?? chosen[0];
-
-  const figure = useMemo(() => {
-    if (!active) return null;
-    const color = SERIES_COLORS[Math.max(0, chosen.findIndex((s) => s.id === active.id)) % SERIES_COLORS.length];
-    const ys = active.points.map((p) => p[1]).filter(Number.isFinite);
-    const tickVals = ys.length ? niceTicks(Math.min(...ys), Math.max(...ys)) : [];
-    const ticks = tickVals.length > 1 ? { tickvals: tickVals, ticktext: tickVals.map(tickFormat) } : {};
-    const xs = active.points.map((p) => p[0]);
-    return {
-      traces: [{
-        type: 'scatter',
-        mode: 'lines+markers',
-        name: active.name,
-        x: xs,
-        y: active.points.map((p) => p[1]),
-        customdata: active.points.map((p) => formatValue(p[1], active.unit, active.decimals)),
-        line: { color, width: 2.6 },
-        marker: { color, size: 5, line: { color: t.paper, width: 1.1 } },
-        hovertemplate: '<b>' + active.name + '</b><br>%{x}: %{customdata}<extra></extra>',
-        fill: 'tozeroy',
-        fillcolor: color + '22',
-      }],
-      layout: {
-        height,
-        margin: { l: compact ? 54 : 64, r: 14, t: 12, b: 44 },
-        paper_bgcolor: 'rgba(0,0,0,0)',
-        plot_bgcolor: 'rgba(0,0,0,0)',
-        font: { family: 'inherit', color: t.text, size: 12 },
-        dragmode: false as const,
-        hovermode: 'x unified',
-        hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
-        showlegend: false,
-        xaxis: {
-          title: { text: 'Year', font: { size: 11 } },
-          gridcolor: t.grid, zeroline: false, linecolor: t.border,
-          tickfont: { size: 11 }, tickformat: 'd', dtick: compact ? 10 : 5, fixedrange: true,
-        },
-        yaxis: {
-          title: { text: axisTitle(active.unit), font: { size: 11 } },
-          gridcolor: t.grid, zeroline: false, linecolor: t.border,
-          tickfont: { size: 11 }, ...ticks, fixedrange: true,
-        },
-      },
-    };
-  }, [active, chosen, height, compact, t]);
-
-  if (!active || !figure) {
-    return (
-      <div className="chart-empty" style={{ height }}>
-        <p>No world trend data available right now.</p>
-      </div>
-    );
-  }
-
+  const model = useMemo(() => { if (!active) return null; const ys = active.points.map((p) => p[1]).filter(Number.isFinite); const xs = active.points.map((p) => p[0]).filter(Number.isFinite); if (!ys.length || !xs.length) return null; const minY = Math.min(...ys), maxY = Math.max(...ys); const pad = (maxY - minY) * 0.08 || 1; return { minY: minY - pad, maxY: maxY + pad, minX: Math.min(...xs), maxX: Math.max(...xs), ticks: niceTicks(minY, maxY) }; }, [active]);
+  if (!active || !model) return <div className="chart-empty" style={{ height }}><p>No world trend data available right now.</p></div>;
+  const color = SERIES_COLORS[Math.max(0, chosen.findIndex((s) => s.id === active.id)) % SERIES_COLORS.length];
+  const left = compact ? 56 : 66, right = 14, top = 12, bottom = 44; const plotW = Math.max(80, width - left - right); const plotH = Math.max(40, height - top - bottom);
+  const spanX = model.maxX - model.minX || 1; const spanY = model.maxY - model.minY || 1;
+  const x = (year: number) => left + ((year - model.minX) / spanX) * plotW; const y = (v: number) => top + (1 - (v - model.minY) / spanY) * plotH;
+  const xStep = compact ? 10 : 5; const xTicks: number[] = []; for (let yr = Math.ceil(model.minX / xStep) * xStep; yr <= model.maxX; yr += xStep) xTicks.push(yr); if (!xTicks.length) xTicks.push(model.minX, model.maxX);
+  const line = active.points.filter((p) => Number.isFinite(p[1])).map(([year, v], i) => (i === 0 ? 'M' : 'L') + x(year).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  const area = line + ' L' + x(model.maxX).toFixed(1) + ',' + (top + plotH) + ' L' + x(model.minX).toFixed(1) + ',' + (top + plotH) + ' Z';
   return (
-    <div className="overview-chart">
-      <Plot
-        data={figure.traces}
-        layout={figure.layout}
-        config={{ ...PLOTLY_CONFIG, scrollZoom: false, displayModeBar: false }}
-        style={{ width: '100%', height }}
-        useResizeHandler
-      />
-    </div>
-  );
+    <div className="overview-chart wl-chart" ref={ref}>
+      <svg className="wl-svg" width={width} height={height} viewBox={"0 0 " + width + " " + height} role="img" aria-label={active.name + ' median trend'}>
+        {model.ticks.map((tick) => <g key={tick}><line x1={left} y1={y(tick)} x2={left + plotW} y2={y(tick)} stroke={t.grid} strokeWidth="1" /><text x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill={t.muted}>{tickFormat(tick)}</text></g>)}
+        {xTicks.map((yr) => <text key={yr} x={x(yr)} y={height - 18} textAnchor="middle" fontSize="11" fill={t.muted}>{yr}</text>)}
+        <path d={area} fill={color} opacity="0.14" stroke="none" />
+        <path d={line} fill="none" stroke={color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />
+        {active.points.filter((p) => Number.isFinite(p[1])).map(([year, v]) => <g key={year}><title>{active.name + ' ' + year + ': ' + formatValue(v, active.unit, active.decimals)}</title><circle cx={x(year)} cy={y(v)} r="3.4" fill={color} stroke={t.paper} strokeWidth="1.1" /></g>)}
+        <text x={left + plotW / 2} y={height - 3} textAnchor="middle" fontSize="11" fill={t.muted}>Year</text>
+        <text x={14} y={top + plotH / 2} textAnchor="middle" fontSize="11" fill={t.muted} transform={"rotate(-90 14 " + (top + plotH / 2) + ")"}>{axisTitle(active.unit)}</text>
+      </svg>
+    </div>);
 }
