@@ -5,7 +5,15 @@ from __future__ import annotations
 import gzip
 from pathlib import Path
 
-from app.bootstrap import extract_warehouse
+from app.bootstrap import extract_warehouse, warehouse_urls
+
+
+def test_warehouse_urls_put_config_source_first(monkeypatch) -> None:
+    monkeypatch.setenv("WORLDLENS_WAREHOUSE_URL", "https://example.test/backup.duckdb")
+    urls = warehouse_urls()
+    assert urls[0].startswith("https://github.com/Rahin4/world_lens/releases/download/")
+    assert urls[0].endswith("/worldlens.duckdb.gz")
+    assert urls[-1] == "https://example.test/backup.duckdb"
 
 
 def test_extract_raw_file_moves_into_place(tmp_path: Path) -> None:

@@ -6,7 +6,12 @@ Live: **site** <https://worldlens-37m.pages.dev/> (Pages project `worldlens`; th
 
 All public URLs live in one file: **`site.config.json`** at the repo root. The frontend (Vite), the backend CORS list and the API Worker config are built from it. Change a URL there, run `node scripts/sync-config.mjs`, rebuild and redeploy; do not edit URLs in separate files.
 
-The Worker in `api-proxy/` caches read-only `/api/v1` answers at the Cloudflare edge (fresh for 1 hour, stale copy served while it refreshes) and pings `/api/health` every 5 minutes. That keeps the Render free API awake (no 30-60 s cold start) and stops the Render restart downloads from B2 from draining the free bandwidth. Deploy it once with `node scripts/sync-config.mjs && npx wrangler deploy --config api-proxy/wrangler.jsonc`. The old `keepalive/` Worker is retired.
+The Worker in `api-proxy/` caches read-only `/api/v1` answers at the Cloudflare edge (fresh for 1 hour, stale copy served while it refreshes) and pings `/api/health` every 5 minutes. That keeps the Render free API awake (no 30-60 s cold start). Deploy it once with `node scripts/sync-config.mjs && npx wrangler deploy --config api-proxy/wrangler.jsonc`. The old `keepalive/` Worker is retired.
+
+Warehouse download: Render first downloads the **gzip-compressed warehouse from the GitHub release** (`warehouse_url` in `site.config.json`: <https://github.com/Rahin4/world_lens/releases/download/warehouse/worldlens.duckdb.gz>, ~12 MB, no egress cap). Only if that fails does it fall back to `WORLDLENS_WAREHOUSE_URL` on Backblaze B2. This keeps all normal restarts off the B2 free download cap (B2 returns `403 download_cap_exceeded` once the daily cap is used up).
+
+To publish new data: rebuild the warehouse, gzip it, then update the release asset:
+`gh release upload warehouse worldlens.duckdb.gz --clobber --repo Rahin4/world_lens` (keep the same release tag `warehouse` and file name).
 
 ## 0. Before you start
 - Repo is pushed: https://github.com/Rahin4/world_lens — Render and Cloudflare Workers build from it on every push to `main`.
@@ -33,7 +38,7 @@ Your bucket: **s3.us-east-005.backblazeb2.com** (endpoint) · private · keep-al
    - start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
    - root directory: `backend`, plan: Free, health check `/api/health`
 2. Env vars in the Render dashboard:
-   - `WORLDLENS_WAREHOUSE_URL` = the B2 presigned/public URL from step 1 (ends with `worldlens.duckdb`)
+   - `WORLDLENS_WAREHOUSE_URL` = the B2 presigned/public URL from step 1 (backup only; the primary source is `warehouse_url` in `site.config.json`)
    - `WORLDLENS_CORS_ORIGINS` = your Worker origin from step 3, e.g. `https://worldlens-37m.pages.dev`
 3. First deploy may start with 503s until the warehouse downloads — logs should show `[bootstrap] warehouse ready`. Note your backend URL, e.g. `https://world-lens.onrender.com`.
 
@@ -56,6 +61,6 @@ Your bucket: **s3.us-east-005.backblazeb2.com** (endpoint) · private · keep-al
 
 ## Notes / free-tier limits
 - Render free sleeps after ~15 min idle, but the API Worker cron pings it every 5 minutes, so it stays awake.
-- Data updates: run the pipeline locally, re-upload `worldlens.duckdb` to B2 (Overwrite, raw or gzip); the backend picks it up on its next start. The live B2 object is currently gzip-compressed (12.4 MB instead of 99 MB). Never commit the .duckdb to Git.
-- B2 free egress is limited to about 3x the stored file size per day. The keep-alive cron avoids wake downloads and the gzip file cuts each restart download to ~12 MB. For zero egress cost, put the same file in Cloudflare R2 (free tier) and point `WORLDLENS_WAREHOUSE_URL` at it.
+- Data updates: run the pipeline locally, gzip `worldlens.duckdb` and upload it to the GitHub release `warehouse` with `gh release upload warehouse worldlens.duckdb.gz --clobber`; the backend picks it up on its next start. The B2 object is now only a backup (it holds the gzip file, 12.4 MB). Never commit the .duckdb to Git.
+- B2 free download cap: the backend now downloads the 12 MB gzip warehouse from the GitHub release first, so B2 traffic is only a backup. If a B2 URL is the only source, the free download cap can block restarts with `403 download_cap_exceeded`; switch to the GitHub release or Cloudflare R2 (free tier, no egress fee).
 - Local dev unchanged: Vite proxies `/api` to the local FastAPI server.

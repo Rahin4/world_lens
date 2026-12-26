@@ -208,7 +208,7 @@ Flow of one request: `ExplorePage → client.ts → GET /api/v1/map/{id} → rou
 | `api/routes.py` · `api/deps.py` | 13 endpoints · cached read-only DuckDB connection + catalogue cache |
 | `services/queries.py` · `downloads.py` | Parameter-bound read queries · CSV/JSON/XLSX/Parquet generation |
 | `catalogue.py` · `config.py` | YAML catalogue loading/validation · env-overridable settings |
-| `bootstrap.py` | Free-deploy helper: downloads warehouse from B2 if missing (raw DuckDB or gzip, auto-detected) |
+| `bootstrap.py` | Free-deploy helper: downloads the warehouse if missing (GitHub release first, B2 backup; raw DuckDB or gzip, auto-detected) |
 | `pipeline/sync.py` · `warehouse.py` · `validate.py` · `schema.sql` | Sync orchestration · DuckDB schema/upserts/derived metrics · quality gates |
 | `pipeline/sources/world_bank.py` · `owid.py` | World Bank WDI client · Our World in Data Grapher client |
 | `catalogue/catalogue.yaml` | **Source of truth:** 105 indicators, 8 topics, units, bounds, licenses |
@@ -273,8 +273,8 @@ Full checklist in [**DEPLOY.md**](DEPLOY.md):
 
 1. **Frontend → Cloudflare Pages / Workers (static assets)** — auto-deploys from `Rahin4/world_lens` using `wrangler.jsonc` (`frontend/dist`, SPA fallback); the API origin, OG tags, `robots.txt`, `sitemap.xml` are generated from `site.config.json` at build time, and `frontend/public/_headers` sets long-lived asset caching
 2. **API edge cache → Cloudflare Worker (`api-proxy/`)** — caches `/api/v1` answers in the nearest Cloudflare region (fresh 1 hour, stale copy served while refreshing) and pings `/api/health` every 5 minutes to keep Render awake
-3. **Backend → Render Free** — reads `render.yaml`, and downloads the warehouse from B2 on boot (raw or gzip)
-4. **Database → Backblaze B2 bucket** — `worldlens.duckdb` stored privately (≈12 MB gzip); Render reads it through `WORLDLENS_WAREHOUSE_URL`
+3. **Backend → Render Free** — reads `render.yaml`, and downloads the gzip warehouse (≈12 MB) from the GitHub release on boot; Backblaze B2 is only a backup source
+4. **Database → GitHub release `warehouse`** — `worldlens.duckdb.gz` (~12 MB, no egress cap); B2 still holds a private backup of the same gzip file
 
 Docker alternative: `Dockerfile` + `docker-compose.yml` (mount warehouse at `/data`).
 
