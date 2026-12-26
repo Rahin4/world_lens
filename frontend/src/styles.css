@@ -3846,3 +3846,16 @@ img, svg, canvas { max-width: 100%; }
     transform: none !important;
   }
 }
+
+/* ============================================================
+   Map scroll fix: vertical swipe on the map must SCROLL THE PAGE.
+   pan-y lets the browser take over vertical gestures (page scroll)
+   while the map still receives horizontal drags + pinch. This must
+   stay the LAST word on .map-wrap touch-action.
+   Desktop mouse drag/pan + wheel zoom are unaffected (pointer events).
+   ============================================================ */
+@media (max-width: 760px) {
+  .map-wrap,
+  .map-wrap .map-canvas,
+  .map-canvas-wrap { touch-action: pan-y !important; }
+}

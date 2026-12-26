@@ -382,6 +382,10 @@ export default function MapChart({
     const drag = dragRef.current;
     if (drag && drag.id === e.pointerId) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      // Touch vertical swipe = page scroll (browser handles it via pan-y):
+      // never pan the map for a mostly-vertical touch drag, or the page
+      // feels stuck when the finger starts on the map.
+      if (e.pointerType !== 'mouse' && Math.abs(dy) > Math.abs(dx) * 1.4 && Math.abs(dy) > 4) return;
       if (!drag.moved && Math.hypot(dx, dy) < 5) return;
       drag.moved = true;
       suppressClickRef.current = true;
