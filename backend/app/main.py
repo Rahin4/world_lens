@@ -17,6 +17,15 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from app.api.routes import router as api_router
+from app.bootstrap import ensure_warehouse
+from app.config import REPO_ROOT
+
+# Download the warehouse on first boot of a fresh deploy before serving requests.
+ensure_warehouse()
+
+FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
+
 
 def _accepts_gzip(scope):
     headers = dict(scope.get("headers") or [])
@@ -41,14 +50,6 @@ def _maybe_gzip_file(path, request):
     }
     media = media_types.get(path.suffix, "application/octet-stream")
     return FileResponse(gz_path, media_type=media, headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
-
-from app.api.routes import router as api_router
-from app.bootstrap import ensure_warehouse
-
-ensure_warehouse()
-from app.config import REPO_ROOT
-
-FRONTEND_DIST = REPO_ROOT / "frontend" / "dist"
 
 
 def _precompress_dist() -> None:

@@ -9,9 +9,7 @@ from __future__ import annotations
 import os
 import shutil
 import sys
-import tempfile
 import urllib.request
-from pathlib import Path
 
 
 def ensure_warehouse() -> None:
