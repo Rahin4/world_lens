@@ -23,6 +23,8 @@ package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Make the backend root importable when pytest runs as a console script (CI uses `uv run pytest`).
+pythonpath = ["."]
 markers = ["live: hits live external APIs; run with --run-live"]
 addopts = "-q"
 
