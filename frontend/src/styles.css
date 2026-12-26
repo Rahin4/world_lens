@@ -3865,3 +3865,15 @@ img, svg, canvas { max-width: 100%; }
 .wl-svg { display: block; max-width: 100%; overflow: visible; }
 .wl-point { cursor: pointer; }
 .wl-point:hover text { font-weight: 600; }
+
+/* === Whole-site audit fixes (2026-12-26) =================================
+   1) Neutralize legacy coarse-pointer rules from the Plotly era: they set
+      touch-action:none on the map (traps page scroll on tablets >760px)
+      and shrink map zoom buttons to 30px. The live behaviour is the canvas
+      map's own pan-y + 44px buttons below.
+   2) Legacy .js-plotly-plot/.plotly selectors match nothing now that the
+      charts are lightweight SVG/canvas — harmless, kept for safety. */
+@media (pointer: coarse) {
+  .map-wrap, .map-wrap .map-canvas, .map-canvas-wrap { touch-action: pan-y !important; }
+  .map-zoom-btn { width: 44px !important; height: 44px !important; }
+}

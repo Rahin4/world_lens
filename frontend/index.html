@@ -23,8 +23,8 @@
     <link rel="dns-prefetch" href="%API_ORIGIN%" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
-    <!-- Map shapes: start the download with the page, before Plotly asks for it.
-         crossorigin must match the XHR credentials mode, or the browser fetches twice. -->
+    <!-- Map shapes: start the download with the page. crossorigin must match
+         the fetch credentials mode, or the browser fetches twice. -->
     <link rel="preload" as="fetch" href="/geo/countries-50m.json" crossorigin="anonymous" />
     <title>WorldLens — Explore the world's open data</title>
   </head>

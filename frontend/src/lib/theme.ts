@@ -80,14 +80,3 @@ export function chartTheme(isDark: boolean): ChartTheme {
   return isDark ? DARK_THEME : LIGHT_THEME;
 }
 
-export const PLOTLY_CONFIG = {
-  displaylogo: false,
-  responsive: true,
-  topojsonURL: '/geo/',
-  modeBarButtonsToRemove: ['lasso2d', 'select2d', 'toImage'],
-  modeBarButtonsToAdd: [],
-  // Smoother interaction: no double-click reset surprises, and Plotly skips
-  // expensive re-renders while the user is interacting with a chart.
-  doubleClick: false as const,
-  showSendToCloud: false as const,
-} as const;
