@@ -1,10 +1,10 @@
 {
-  "name": "orbichron-api",
+  "name": "world-lens-api",
   "main": "worker.js",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
   "vars": {
-    "API_ORIGIN": "https://orbichron.onrender.com",
+    "API_ORIGIN": "https://world-lens.onrender.com",
     "CORS_ORIGINS": "https://orbichron.pages.dev,https://orbichron.neede.workers.dev,http://localhost:5173,http://127.0.0.1:5173",
     "CORS_ORIGIN_REGEX": "^https://([a-z0-9-]+\\.)?orbichron\\.pages\\.dev$"
   },

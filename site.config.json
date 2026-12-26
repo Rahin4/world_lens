@@ -1,7 +1,7 @@
 {
   "site_url": "https://orbichron.pages.dev",
   "backup_site_url": "https://orbichron.neede.workers.dev",
-  "api_origin": "https://orbichron.onrender.com",
-  "api_proxy_origin": "https://orbichron-api.neede.workers.dev",
+  "api_origin": "https://world-lens.onrender.com",
+  "api_proxy_origin": "https://world-lens-api.neede.workers.dev",
   "warehouse_url": "https://github.com/Rahin4/orbichron/releases/download/warehouse/orbichron.duckdb.gz"
 }
