@@ -221,23 +221,21 @@ export default function MapChart({
     ctx.setTransform(s * dpr, 0, 0, -s * dpr, (W / 2 - tr.cx * s) * dpr, (H / 2 + tr.cy * s) * dpr);
     const colors = colorRef.current.map;
     ctx.lineJoin = 'round';
-    // Viewport culling: project the visible lon/lat box to Natural Earth space
-    // and skip countries whose bbox does not overlap it. At region zoom this
-    // skips most of the ~240 paths; at world view everything still draws.
-    const c00 = project(viewRef.current.lon[0], viewRef.current.lat[1]);
-    const c11 = project(viewRef.current.lon[1], viewRef.current.lat[0]);
-    const vx0 = Math.min(c00[0], c11[0]), vx1 = Math.max(c00[0], c11[0]);
-    const vy0 = Math.min(c00[1], c11[1]), vy1 = Math.max(c00[1], c11[1]);
-    const visible = (c: CountryGeom) => c.bbox[2] >= vx0 && c.bbox[0] <= vx1 && c.bbox[3] >= vy0 && c.bbox[1] <= vy1;
-    // Single pass: fill grey land, then coloured land, batching strokes.
+    // Viewport culling: CountryGeom.bbox is in lon/lat DEGREES, so cull
+    // against the view's lon/lat range directly. (Comparing degrees to
+    // projected Natural Earth coords hid most of the world — do not mix.)
+    const vLon = viewRef.current.lon, vLat = viewRef.current.lat;
+    const visible = (c: CountryGeom) =>
+      c.bbox[2] >= vLon[0] && c.bbox[0] <= vLon[1] && c.bbox[3] >= vLat[0] && c.bbox[1] <= vLat[1];
+    // Grey land fill + border, then coloured land fill (both culled).
     ctx.fillStyle = th.land;
     ctx.strokeStyle = th.border;
     ctx.lineWidth = 1 / s;
-    for (const c of g) if (!colors.has(c.id) && visible(c)) { ctx.fill(c.path); }
+    for (const c of g) if (!colors.has(c.id) && visible(c)) { ctx.fill(c.path); ctx.stroke(c.path); }
     ctx.lineWidth = 1.1 / s;
     for (const c of g) { const col = colors.get(c.id); if (col && visible(c)) { ctx.fillStyle = col; ctx.fill(c.path); } }
-    // One combined stroke pass (grey borders + coloured coastlines).
-    for (const c of g) if (visible(c)) ctx.stroke(c.path);
+    ctx.strokeStyle = th.coast;
+    for (const c of g) if (colors.has(c.id) && visible(c)) ctx.stroke(c.path);
     const hov = hoverRef.current;
     if (hov) {
       const c = g.find((x) => x.id === hov);
