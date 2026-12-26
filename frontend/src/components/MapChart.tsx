@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-geo-dist-min';
-import type { Country, MapValue } from '../api/client';
+import { apiGet, type Country, type CountryProfile, type MapValue } from '../api/client';
 import { formatCompact, formatValue } from '../lib/format';
 import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
@@ -91,6 +92,13 @@ function shortName(name: string): string {
   return SHORT_NAMES[name] ?? name;
 }
 
+/** Regional-indicator flag emoji from an ISO-2 code. Empty string when unknown. */
+function flagEmoji(iso2: string | null | undefined): string {
+  if (!iso2 || iso2.length !== 2) return '';
+  const base = 127397;
+  return String.fromCodePoint(...[...iso2.toUpperCase()].map((c) => base + c.charCodeAt(0)));
+}
+
 /** Keep one axis inside its base view: zoom-out stops at the base span, and drag stays inside. */
 function clampAxis(range: [number, number], base: [number, number], minSpan: number): [number, number] {
   const baseSpan = base[1] - base[0];
@@ -134,11 +142,19 @@ export default function MapChart({
   const frameRef = useRef<number | null>(null);
   const pendingViewRef = useRef<ViewRange | null>(null);
 
-  // Label placement needs the real map width (phone vs desktop). Measure once and on resize.
+  // Label placement needs the real map width (phone vs desktop). Bucket the
+  // width to 80px steps: rebuilding the HD figure on every resize pixel was
+  // a main source of lag.
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const update = () => setWrapWidth(Math.round(el.clientWidth));
+    const update = () => {
+      const w = Math.round(el.clientWidth);
+      setWrapWidth((prev) => {
+        const bucket = Math.round(w / 80) * 80;
+        return Math.abs(bucket - prev) >= 80 ? bucket : prev;
+      });
+    };
     update();
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', update);
@@ -158,6 +174,47 @@ export default function MapChart({
   // Viewport lives in a ref, NOT React state: pan/zoom must never rebuild the
   // figure. Plotly keeps the user's view itself thanks to uirevision below.
   const viewRef = useRef<ViewRange>(base);
+
+  // HD hover profile: iso of the country under the cursor (null over ocean).
+  // The card is positioned via a ref so mousemove never re-renders.
+  const [hoverIso, setHoverIso] = useState<string | null>(null);
+  const hoverCardRef = useRef<HTMLDivElement>(null);
+  const lastPointerRef = useRef({ x: 0, y: 0 });
+  const queryClient = useQueryClient();
+  const valueByIso = useMemo(() => new Map(values.map((v) => [v.iso3, v])), [values]);
+  const countryByIso = useMemo(() => new Map(countries.map((c) => [c.iso3, c])), [countries]);
+  const hoverPoint = hoverIso ? valueByIso.get(hoverIso) : undefined;
+  const hoverCountry = hoverIso ? countryByIso.get(hoverIso) : undefined;
+
+  // Warm the full country profile while the user hovers, so a click opens it instantly.
+  useEffect(() => {
+    if (!hoverIso) return;
+    const timer = window.setTimeout(() => {
+      void queryClient.prefetchQuery({
+        queryKey: ['country', hoverIso],
+        queryFn: () => apiGet<CountryProfile>(`/countries/${hoverIso}`),
+        staleTime: 5 * 60_000,
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [hoverIso, queryClient]);
+
+  useEffect(() => {
+    if (hoverIso) positionHoverCard(lastPointerRef.current.x, lastPointerRef.current.y);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hoverIso]);
+
+  const positionHoverCard = (clientX: number, clientY: number) => {
+    const card = hoverCardRef.current;
+    const wrap = wrapRef.current;
+    if (!card || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const flipX = x > rect.width - 320;
+    const flipY = y > rect.height - 210;
+    card.style.transform = `translate(${flipX ? x - 296 : x + 16}px, ${flipY ? y - 176 : y + 14}px)`;
+  };
 
   const relayoutGeo = (lon: [number, number], lat: [number, number]) => {
     const gd = plotRef.current as (HTMLElement & { _fullLayout?: unknown }) | null;
@@ -226,6 +283,8 @@ export default function MapChart({
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    lastPointerRef.current = { x: event.clientX, y: event.clientY };
+    if (!dragRef.current && hoverIso) positionHoverCard(event.clientX, event.clientY);
     const drag = dragRef.current;
     if (!drag || drag.id !== event.pointerId) return;
     const dx = event.clientX - drag.x;
@@ -301,7 +360,7 @@ export default function MapChart({
     const logHigh = Math.log10(Math.max(high, 1e-8));
     const count = values.length;
     const zoomedRegion = region.id !== 'world';
-    const labelSize = compact ? (zoomedRegion ? 9.8 : 8.6) : zoomedRegion ? 11.5 : 10.6;
+    const labelSize = compact ? (zoomedRegion ? 10.4 : 9.2) : zoomedRegion ? 12.4 : 11.4;
     const oceanSize = compact ? 7.5 : 10;
     const mapW = wrapWidth || (compact ? 330 : 860);
     const drawW = Math.max(160, mapW - (compact ? 46 : 62));
@@ -377,12 +436,11 @@ export default function MapChart({
       colorscale: t.colorscale,
       zmin: effectiveScale === 'log' ? logLow : low,
       zmax: effectiveScale === 'log' ? logHigh : high,
-      marker: { line: { width: 0.9, color: t.border } },
+      marker: { line: { width: 1.15, color: t.border } },
       colorbar,
-      hovertemplate:
-        '<b>%{customdata[0]}</b><br>%{customdata[1]} (%{customdata[4]})<br>Rank %{customdata[2]} of %{customdata[3]}<br>' +
-        '<span style="font-size:11px">%{customdata[5]}</span><extra></extra>',
-      hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 13 } },
+      // No built-in Plotly tooltip: the custom HD profile card replaces it
+      // (and the on-canvas names fade out while you hover).
+      hoverinfo: 'none',
     };
 
     // Pick readable country labels: biggest countries first, skip any label that would touch one already placed.
@@ -468,10 +526,10 @@ export default function MapChart({
         landcolor: t.land,
         showcountries: true,
         countrycolor: t.border,
-        countrywidth: 0.9,
+        countrywidth: 1.15,
         showcoastlines: true,
         coastcolor: t.coast,
-        coastwidth: 0.9,
+        coastwidth: 1.1,
         showocean: true,
         oceancolor: t.ocean,
         showframe: false,
@@ -496,7 +554,8 @@ export default function MapChart({
   return (
     <div
       ref={wrapRef}
-      className="map-wrap"
+      className={hoverIso ? 'map-wrap is-hovering' : 'map-wrap'}
+      onPointerLeave={() => setHoverIso(null)}
       style={{ '--map-label-halo': t.mapLabelHalo } as CSSProperties}
       data-region={region.id}
       onPointerDown={onPointerDown}
@@ -528,7 +587,43 @@ export default function MapChart({
           const iso3 = point?.location ?? (typeof point?.customdata === 'string' ? point.customdata : undefined);
           if (iso3) onSelectCountry(iso3);
         }}
+        onHover={(event: { points?: { location?: string }[] }) => {
+          const iso3 = event?.points?.[0]?.location;
+          if (iso3) setHoverIso((prev) => (prev === iso3 ? prev : iso3));
+        }}
+        onUnhover={() => setHoverIso(null)}
       />
+      {hoverIso && hoverCountry ? (
+        <div className="map-hover-card" ref={hoverCardRef} role="status" aria-label={`Profile for ${hoverCountry.name}`}>
+          <div className="map-hover-head">
+            <span className="map-hover-flag" aria-hidden="true">{flagEmoji(hoverCountry.iso2)}</span>
+            <span className="map-hover-titles">
+              <strong>{hoverCountry.name}</strong>
+              <span>{hoverCountry.iso3}{hoverCountry.capital ? ` · ${hoverCountry.capital}` : ''}</span>
+            </span>
+            <span className="map-hover-year">{year}</span>
+          </div>
+          {[hoverCountry.region, hoverCountry.income_level].filter(Boolean).length ? (
+            <p className="map-hover-meta">{[hoverCountry.region, hoverCountry.income_level].filter(Boolean).join(' · ')}</p>
+          ) : null}
+          <p className="map-hover-indicator">{name}</p>
+          {hoverPoint ? (
+            <>
+              <p className="map-hover-value">{formatValue(hoverPoint.value, unit, decimals)}</p>
+              <div className="map-hover-rankbar" aria-hidden="true">
+                <span style={{ width: `${Math.max(2, Math.min(100, (1 - (hoverPoint.rank - 1) / Math.max(1, values.length))) * 100)}%` }} />
+              </div>
+              <p className="map-hover-rank">Rank #{hoverPoint.rank} of {values.length} economies</p>
+            </>
+          ) : (
+            <p className="map-hover-value muted">No {year} data</p>
+          )}
+          <p className="map-hover-foot">
+            <span>{sourceName}</span>
+            <span className="map-hover-open">Click for full profile →</span>
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

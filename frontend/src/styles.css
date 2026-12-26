@@ -3615,3 +3615,49 @@ a:focus-visible {
   -webkit-user-select: none;
   user-select: none;
 }
+
+
+/* ============================================================
+   HD hover profile + perf: fade map names while hovering
+   ============================================================ */
+/* Remove country/ocean names from the map while hovering a country,
+   so they never fight the profile card. Cheap opacity only. */
+.map-wrap.is-hovering .js-plotly-plot .scattergeolayer text,
+.map-wrap.is-hovering .js-plotly-plot .scatterlayer text {
+  opacity: 0 !important;
+}
+.map-wrap .js-plotly-plot .scattergeolayer text,
+.map-wrap .js-plotly-plot .scatterlayer text {
+  transition: opacity 0.18s ease;
+}
+.map-wrap { contain: layout style paint; }
+.map-hover-card {
+  position: absolute; top: 0; left: 0; z-index: 30; width: 280px; max-width: calc(100% - 16px);
+  pointer-events: none; border-radius: 16px; padding: 14px 16px 12px;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 16px 40px rgba(5, 18, 32, 0.32), 0 2px 8px rgba(5, 18, 32, 0.18), inset 0 1px 0 rgba(255,255,255,0.08);
+  font-size: 0.85rem; line-height: 1.4; will-change: transform;
+  animation: map-hover-in 0.16s ease-out;
+}
+@keyframes map-hover-in { from { opacity: 0; } to { opacity: 1; } }
+.map-hover-head { display: flex; align-items: center; gap: 10px; }
+.map-hover-flag { font-size: 1.55rem; line-height: 1; flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35)); }
+.map-hover-titles { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.map-hover-titles strong { font-size: 1.08rem; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-hover-titles span { color: var(--muted); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em; }
+.map-hover-year { flex: none; font-weight: 800; font-size: 0.8rem; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-strong); }
+.map-hover-meta { margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
+.map-hover-indicator { margin: 10px 0 0; color: var(--muted); font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.map-hover-value { margin: 2px 0 0; font-size: 1.7rem; font-weight: 850; letter-spacing: -0.02em; line-height: 1.15; }
+.map-hover-rankbar { margin-top: 8px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.map-hover-rankbar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), #34d399); }
+.map-hover-rank { margin: 6px 0 0; color: var(--muted); font-size: 0.8rem; font-weight: 650; }
+.map-hover-foot { display: flex; justify-content: space-between; gap: 10px; margin: 10px 0 0; padding-top: 9px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.72rem; }
+.map-hover-open { color: var(--accent-strong); font-weight: 750; white-space: nowrap; }
+@media (max-width: 760px) {
+  .map-hover-card { width: 248px; padding: 12px 13px 10px; }
+  .map-hover-value { font-size: 1.45rem; }
+}
+@media (prefers-reduced-motion: reduce) { .map-hover-card { animation: none; } }
+@media print { .map-hover-card { display: none !important; } }
