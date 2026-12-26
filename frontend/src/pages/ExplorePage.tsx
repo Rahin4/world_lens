@@ -737,42 +737,6 @@ export default function ExplorePage() {
                   }}
                 />
               ) : null}
-              {mapData ? (
-                <div className={`year-card ${playing ? 'is-playing' : ''}`} aria-label={`Year shown: ${currentYear ?? 'unknown'}`}>
-                  <div className="year-card-main">
-                    <span className="year-card-kicker">
-                      {playing ? '▶ Playing' : atEnd && years.length > 1 ? 'Latest year' : 'Year shown'}
-                    </span>
-                    <span className="year-card-year" key={currentYear ?? 'none'}>{currentYear ?? '—'}</span>
-                    <span className="year-card-sub">
-                      {indicator.short_name ?? indicator.name} · {indicator.unit}
-                    </span>
-                  </div>
-                  <div className="year-card-side">
-                    <div className="year-card-progress" role="presentation">
-                      <span className="year-card-progress-fill" style={{ width: `${progressPct}%` }} />
-                      <span className="year-card-progress-dot" style={{ left: `${progressPct}%` }} />
-                    </div>
-                    <div className="year-card-range">
-                      <span>{years[0] ?? '—'}</span>
-                      <span className="year-card-count">
-                        {yearIndex >= 0 ? `Year ${yearIndex + 1} of ${years.length}` : `${years.length} years`}
-                      </span>
-                      <span>{years[years.length - 1] ?? '—'}</span>
-                    </div>
-                    <p className="year-card-note">
-                      {mapData.values.length} of {totalEconomies} economies have data ·{' '}
-                      {playing
-                        ? 'Press Pause to stop early; playback stops by itself at the last year.'
-                        : years.length > 1 && atEnd
-                          ? 'Playback finished here — press Play to restart from the first year.'
-                          : years.length > 1
-                            ? 'Press Play to step through the years. Drag the slider above to jump.'
-                            : 'Only one year is available for this indicator.'}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
               <p className="chart-note muted">
                 {colorMode === 'value'
                   ? 'Grey land = no data for the selected year.'

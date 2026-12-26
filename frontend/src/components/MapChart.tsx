@@ -572,6 +572,10 @@ export default function MapChart({
         </div>
       ) : null}
     </div>
+    <div className="map-year-corner" role="note" aria-label={'Year shown: ' + year}>
+      <span className="map-year-corner-label">Year</span>
+      <strong className="map-year-corner-value" key={year}>{year}</strong>
+    </div>
     <div className="map-controls-bar" aria-label="Map controls">
       <div className="map-controls-group" role="group" aria-label="Map zoom">
         <button type="button" className="map-zoom-btn" onClick={() => zoomBy(0.62)} aria-label="Zoom in" title="Zoom in"><PlusIcon size={16} /></button>
