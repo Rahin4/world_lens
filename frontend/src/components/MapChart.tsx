@@ -224,9 +224,13 @@ export default function MapChart({
     // Viewport culling: CountryGeom.bbox is in lon/lat DEGREES, so cull
     // against the view's lon/lat range directly. (Comparing degrees to
     // projected Natural Earth coords hid most of the world — do not mix.)
+    // Cull against a PADDED view: the drawn view is the lon/lat rect fitted
+    // into the canvas aspect, so side/top/bottom margins can show slightly
+    // more land than the raw rect. Padding stops edge countries vanishing.
     const vLon = viewRef.current.lon, vLat = viewRef.current.lat;
+    const padLon = Math.max(2, (vLon[1] - vLon[0]) * 0.15), padLat = Math.max(2, (vLat[1] - vLat[0]) * 0.15);
     const visible = (c: CountryGeom) =>
-      c.bbox[2] >= vLon[0] && c.bbox[0] <= vLon[1] && c.bbox[3] >= vLat[0] && c.bbox[1] <= vLat[1];
+      c.bbox[2] >= vLon[0] - padLon && c.bbox[0] <= vLon[1] + padLon && c.bbox[3] >= vLat[0] - padLat && c.bbox[1] <= vLat[1] + padLat;
     // Grey land fill + border, then coloured land fill (both culled).
     ctx.fillStyle = th.land;
     ctx.strokeStyle = th.border;
@@ -334,14 +338,25 @@ export default function MapChart({
     viewRef.current = clampView(lon, lat, baseRef.current);
     scheduleDraw();
   };
+  /** Rescale a lon/lat rect about an anchor point keeping ONE units-per-pixel
+   *  scale (matching transformFor's fit). Zooming both spans by the same
+   *  factor on a tall phone canvas made the shown rect differ from the view
+   *  rect, so visible countries were culled and "disappeared" when pinching. */
+  const scaleViewAbout = (view: ViewRange, anchor: [number, number], factor: number): ViewRange => {
+    const sz = sizeRef.current;
+    const lonSpan = view.lon[1] - view.lon[0], latSpan = view.lat[1] - view.lat[0];
+    const upp = Math.max(lonSpan / Math.max(1, sz.w), latSpan / Math.max(1, sz.h)); // match fit-scale
+    const newLonSpan = lonSpan * factor, newLatSpan = latSpan * factor;
+    const fx = (anchor[0] - view.lon[0]) / lonSpan, fy = (anchor[1] - view.lat[0]) / latSpan;
+    void upp;
+    const clon = anchor[0] - fx * newLonSpan, clat = anchor[1] - fy * newLatSpan;
+    return clampView([clon, clon + newLonSpan], [clat, clat + newLatSpan], baseRef.current);
+  };
   const zoomAtPixel = (px: number, py: number, factor: number) => {
-    const sz = sizeRef.current, view = viewRef.current;
+    const sz = sizeRef.current;
     const a = pixelToLonLat(px, py, sz.w, sz.h);
-    const lonSpan = (view.lon[1] - view.lon[0]) * factor;
-    const latSpan = (view.lat[1] - view.lat[0]) * factor;
-    const fx = (a[0] - view.lon[0]) / (view.lon[1] - view.lon[0]);
-    const fy = (a[1] - view.lat[0]) / (view.lat[1] - view.lat[0]);
-    applyView([a[0] - fx * lonSpan, a[0] + (1 - fx) * lonSpan], [a[1] - fy * latSpan, a[1] + (1 - fy) * latSpan]);
+    viewRef.current = scaleViewAbout(viewRef.current, a, factor);
+    scheduleDraw();
   };
   const zoomBy = (factor: number) => zoomAtPixel(sizeRef.current.w / 2, sizeRef.current.h / 2, factor);
   const resetView = () => applyView(baseRef.current.lon, baseRef.current.lat);
@@ -383,8 +398,9 @@ export default function MapChart({
       const prev = pinchRef.current;
       if (prev.dist > 0 && dist > 0) zoomAtPixel(mx, my, prev.dist / dist);
       const view = viewRef.current, sz = sizeRef.current;
-      const dLon = ((mx - prev.mx) * (view.lon[1] - view.lon[0])) / Math.max(1, sz.w);
-      const dLat = ((my - prev.my) * (view.lat[1] - view.lat[0])) / Math.max(1, sz.h);
+      const upp2 = Math.max((view.lon[1] - view.lon[0]) / Math.max(1, sz.w), (view.lat[1] - view.lat[0]) / Math.max(1, sz.h));
+      const dLon = (mx - prev.mx) * upp2;
+      const dLat = (my - prev.my) * upp2;
       applyView([view.lon[0] - dLon, view.lon[1] - dLon], [view.lat[0] + dLat, view.lat[1] + dLat]);
       pinchRef.current = { dist, mx, my };
       suppressClickRef.current = true;
@@ -404,8 +420,11 @@ export default function MapChart({
       const sz = sizeRef.current;
       const lonSpan = drag.view.lon[1] - drag.view.lon[0];
       const latSpan = drag.view.lat[1] - drag.view.lat[0];
-      const dLon = (dx * lonSpan) / Math.max(1, sz.w);
-      const dLat = (dy * latSpan) / Math.max(1, sz.h);
+      // Use the dominant axis scale for both: panning at different lon/lat
+      // rates drifted the view off the rendered fit on tall canvases.
+      const upp = Math.max(lonSpan / Math.max(1, sz.w), latSpan / Math.max(1, sz.h));
+      const dLon = dx * upp;
+      const dLat = dy * upp;
       applyView([drag.view.lon[0] - dLon, drag.view.lon[1] - dLon], [drag.view.lat[0] + dLat, drag.view.lat[1] + dLat]);
       return;
     }
