@@ -76,8 +76,8 @@ app = FastAPI(
     title="WorldLens API",
     version="0.1.0",
     description=(
-        "Read-only access to the WorldLens analytics warehouse: 42 economic, trade, energy, "
-        "and climate indicators for about 235 economies. All data from World Bank WDI and "
+        "Read-only access to the WorldLens analytics warehouse: 105 economic, energy, climate, "
+        "health and poverty indicators for about 235 economies. All data from World Bank WDI and "
         "Our World in Data (CC BY 4.0)."
     ),
 )
