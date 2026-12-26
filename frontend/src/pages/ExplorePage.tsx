@@ -566,32 +566,42 @@ export default function ExplorePage() {
 
   return (
     <div className="page explore-page">
-      <div className="explore-hero explore-hero-cool">
-        <div className="explore-hero-orbs" aria-hidden="true">
-          <span className="hero-orb orb-a" />
-          <span className="hero-orb orb-b" />
-          <span className="hero-orb orb-c" />
-          <span className="hero-orbit" />
-          <span className="hero-satellite" />
-        </div>
-        <div className="explore-hero-text">
-          <div className="hero-brand" aria-hidden="true">
-            <span className="hero-brand-icon">
-              <Logo size={38} />
+      <div className="explore-hero explore-hero-cool hero-v2">
+        <div className="hero-v2-stars" aria-hidden="true" />
+        <div className="explore-hero-text hero-v2-text">
+          <div className="hero-brand hero-v2-brand" aria-hidden="true">
+            <span className="hero-brand-icon hero-v2-icon">
+              <Logo size={44} />
             </span>
-            <span className="hero-brand-text"><span className="hero-brand-name">Orbichron</span><span className="hero-brand-tagline">The world over time</span></span>
+            <span className="hero-brand-text">
+              <span className="hero-brand-name hero-v2-name">Orbichron</span>
+              <span className="hero-brand-tagline hero-v2-tagline">The world over time</span>
+            </span>
           </div>
-          <p className="eyebrow explore-hero-eyebrow">Play with real world data</p>
-          <h1>Play with the data. <span className="hero-gradient-text">See the world change.</span></h1>
-          <p className="lede explore-hero-lede">
+          <p className="eyebrow explore-hero-eyebrow hero-v2-eyebrow">Play with real world data</p>
+          <h1 className="hero-v2-title">Play with the data. <span className="hero-gradient-text">See the world change.</span></h1>
+          <p className="lede explore-hero-lede hero-v2-lede">
             Pick any indicator, press Play, and watch decades move across the map. Pick a region, zoom in, drag around, click a country, and compare it against the rest — every number keeps its source and license.
           </p>
-          <p className="explore-hero-live"><span className="live-dot" aria-hidden="true" /> Live from the Orbichron warehouse — drag to move, use + and − to zoom in or out, or pick a region. Tap any country.</p>
+          <div className="hero-v2-row">
+            <a className="hero-v2-cta" href="#explore-map">Start exploring <span aria-hidden="true">↓</span></a>
+            <span className="hero-v2-live"><span className="live-dot" aria-hidden="true" /> Live warehouse data</span>
+          </div>
+          <div className="hero-v2-stats" aria-label="Coverage">
+            <span className="hero-v2-stat"><strong>236</strong> economies</span>
+            <span className="hero-v2-stat"><strong>105</strong> indicators</span>
+            <span className="hero-v2-stat"><strong>1960–today</strong> history</span>
+          </div>
+          <p className="hero-v2-hint">Drag to move · + / − or pinch to zoom · Tap any country for its profile</p>
         </div>
-        <div className="explore-hero-globe" aria-hidden="true">
-          <div className="hero-globe-ring" />
-          <div className="hero-globe-core"><LogoMark size={120} /></div>
-          <div className="hero-globe-caption">One planet · every economy · every year</div>
+        <div className="explore-hero-globe hero-v2-globe" aria-hidden="true">
+          <div className="hero-v2-orbit orbit-back" />
+          <div className="hero-v2-orbit orbit-front" />
+          <span className="hero-v2-sat sat-a" />
+          <span className="hero-v2-sat sat-b" />
+          <span className="hero-v2-sat sat-c" />
+          <div className="hero-v2-core"><LogoMark size={150} /></div>
+          <div className="hero-globe-caption hero-v2-caption">One planet · every economy · every year</div>
         </div>
       </div>
 
