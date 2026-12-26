@@ -224,13 +224,26 @@ export default function MapChart({
     // Viewport culling: CountryGeom.bbox is in lon/lat DEGREES, so cull
     // against the view's lon/lat range directly. (Comparing degrees to
     // projected Natural Earth coords hid most of the world — do not mix.)
-    // Cull against a PADDED view: the drawn view is the lon/lat rect fitted
-    // into the canvas aspect, so side/top/bottom margins can show slightly
-    // more land than the raw rect. Padding stops edge countries vanishing.
-    const vLon = viewRef.current.lon, vLat = viewRef.current.lat;
-    const padLon = Math.max(2, (vLon[1] - vLon[0]) * 0.15), padLat = Math.max(2, (vLat[1] - vLat[0]) * 0.15);
+    // Cull against the area ACTUALLY on screen. transformFor fits the view
+    // by the tighter axis, so on a tall phone canvas the shown lon/lat area
+    // is much taller than the view rect (and vice versa on wide screens).
+    // Culling against the raw view rect therefore skipped countries that
+    // were visible — they "disappeared" on mobile zoom. Derive the shown
+    // rect from the transform instead: projected canvas corners -> lon/lat.
+    const halfWP = W / (2 * s), halfHP = H / (2 * s);
+    const shownPts = [
+      unproject(tr.cx - halfWP, tr.cy - halfHP), unproject(tr.cx - halfWP, tr.cy + halfHP),
+      unproject(tr.cx + halfWP, tr.cy - halfHP), unproject(tr.cx + halfWP, tr.cy + halfHP),
+      unproject(tr.cx, tr.cy - halfHP), unproject(tr.cx, tr.cy + halfHP),
+      unproject(tr.cx - halfWP, tr.cy), unproject(tr.cx + halfWP, tr.cy),
+    ];
+    let vLon0 = Infinity, vLon1 = -Infinity, vLat0 = Infinity, vLat1 = -Infinity;
+    for (const p of shownPts) {
+      if (p[0] < vLon0) vLon0 = p[0]; if (p[0] > vLon1) vLon1 = p[0];
+      if (p[1] < vLat0) vLat0 = p[1]; if (p[1] > vLat1) vLat1 = p[1];
+    }
     const visible = (c: CountryGeom) =>
-      c.bbox[2] >= vLon[0] - padLon && c.bbox[0] <= vLon[1] + padLon && c.bbox[3] >= vLat[0] - padLat && c.bbox[1] <= vLat[1] + padLat;
+      c.bbox[2] >= vLon0 - 1 && c.bbox[0] <= vLon1 + 1 && c.bbox[3] >= vLat0 - 1 && c.bbox[1] <= vLat1 + 1;
     // Grey land fill + border, then coloured land fill (both culled).
     ctx.fillStyle = th.land;
     ctx.strokeStyle = th.border;
