@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-cartesian-dist-min';
-import { axisTitle, formatValue } from '../lib/format';
+import { axisTitle, formatValue, niceTicks, tickFormat } from '../lib/format';
 import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 
@@ -56,6 +56,9 @@ export default function LineChart({
       connectgaps: false,
     }));
 
+    const allY = series.flatMap((s) => s.points.map((p) => p[1])).filter((v) => Number.isFinite(v));
+    const ytickVals = allY.length ? niceTicks(Math.min(...allY), Math.max(...allY)) : [];
+    const yTicks = ytickVals.length > 1 ? { tickvals: ytickVals, ticktext: ytickVals.map(tickFormat) } : {};
     const layout = {
       height,
       margin: { l: compact ? 56 : 68, r: compact ? 10 : 16, t: topMargin, b: 46 },
@@ -75,9 +78,10 @@ export default function LineChart({
         font: { size: compact ? 10 : 11, color: t.text },
         bgcolor: 'rgba(0,0,0,0)',
       },
-      xaxis: { title: { text: xTitle, font: { size: 11 } }, gridcolor: t.grid, zeroline: false, linecolor: t.border, tickfont: { size: 11 }, fixedrange: true },
+      xaxis: { title: { text: xTitle, font: { size: 11 } }, gridcolor: t.grid, zeroline: false, linecolor: t.border, tickfont: { size: 11 }, tickformat: 'd', dtick: compact ? undefined : 5, tickangle: compact ? -35 : 0, fixedrange: true },
       yaxis: {
         title: { text: yTitle ?? axisTitle(unit), font: { size: 11 } },
+        ...yTicks,
         gridcolor: t.grid,
         zeroline: true,
         zerolinecolor: t.grid,

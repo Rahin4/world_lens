@@ -3755,3 +3755,24 @@ img, svg, canvas { max-width: 100%; }
   .table-wide { min-width: 500px; }
   .map-controls-colorbar-bar { width: 90px; }
 }
+
+/* === Round-2 text/mobile audit: late block wins over earlier 760px rules === */
+@media (max-width: 760px) {
+  .nav a { min-height: 44px !important; padding: 10px 14px !important; }
+  .search input, .topbar .search input { min-height: 44px !important; }
+  .icon-btn { width: 44px !important; height: 44px !important; min-height: 44px !important; }
+  .quick-chip { min-height: 44px !important; }
+  .trend-pickers .chip { min-height: 44px !important; }
+  .map-zoom-btn { width: 44px !important; height: 44px !important; }
+  .seg-btn { min-height: 44px !important; }
+  .region-chip { min-height: 44px !important; }
+  .dropdown-option { min-height: 44px !important; }
+  .map-controls-bar { max-width: 100%; }
+  .map-hover-card { max-width: calc(100vw - 24px) !important; }
+  .overview-stats { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)) !important; }
+  .topbar, .footer { width: calc(100% - 16px) !important; }
+}
+@media (max-width: 380px) {
+  .brand { font-size: 1rem !important; }
+  .footer-grid { grid-template-columns: 1fr !important; }
+}

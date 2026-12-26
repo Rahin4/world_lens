@@ -190,6 +190,12 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
   const stats = activeMapQuery.data?.stats;
   const topValues = useMemo(() => (activeMapQuery.data?.values ?? []).slice(0, 10), [activeMapQuery.data]);
   const activeMeta = activeSeriesId ? byId.get(activeSeriesId) : undefined;
+  const movers = useMemo(() => series.map((s) => ({ s, chg: pctChange(s.points) })).filter((m): m is { s: OverviewSeries; chg: number } => m.chg != null).sort((x, y) => Math.abs(y.chg) - Math.abs(x.chg)), [series]);
+  const biggestMover = movers[0];
+  const activeSeries = series.find((s) => s.id === activeSeriesId);
+  const activeLastChange = activeSeries && activeSeries.points.length > 1 ? ((activeSeries.points[activeSeries.points.length - 1][1] - activeSeries.points[activeSeries.points.length - 2][1]) / Math.abs(activeSeries.points[activeSeries.points.length - 2][1])) * 100 : null;
+  const bottomValue = useMemo(() => { const v = activeMapQuery.data?.values ?? []; return v.length ? v[v.length - 1] : undefined; }, [activeMapQuery.data]);
+  const changeItems = useMemo(() => movers.map((m, i) => ({ id: m.s.id, label: m.s.name, value: m.chg, color: m.chg >= 0 ? '#059669' : '#dc2626', note: 'Since ' + (m.s.points[0]?.[0] ?? '') })), [movers]);
 
   return (
     <section className="card overview-card" id="world-overview" aria-label="World overview">
@@ -227,16 +233,19 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
             </div>
 
             <div className="overview-insights" aria-label="Key insights">
-              <div className="overview-insight"><h3>Spread today</h3><p>{stats && activeMeta ? (<>Lowest <strong>{formatValue(stats.min, activeMeta.unit, activeMeta.decimals)}</strong> · Median <strong>{formatValue(stats.median, activeMeta.unit, activeMeta.decimals)}</strong> · highest <strong>{formatValue(stats.max, activeMeta.unit, activeMeta.decimals)}</strong> <span className="muted">({stats.count} economies, {activeMapQuery.data?.year})</span></>) : '\u2014'}</p></div>
-              <div className="overview-insight"><h3>Coverage</h3><p>{activeMeta ? (<><strong>{activeMapQuery.data?.values.length ?? '\u2014'}</strong> of ~235 economies have {activeMeta.short_name ?? activeMeta.name} data for {activeMapQuery.data?.year ?? 'the latest year'}</>) : '\u2014'}</p></div>
-              <div className="overview-insight"><h3>Leader today</h3><p>{topValues[0] && activeMeta ? (<><strong>#{topValues[0].rank}</strong> · {formatValue(topValues[0].value, activeMeta.unit, activeMeta.decimals)} <span className="muted">(top of {activeMeta.short_name ?? activeMeta.name})</span></>) : '\u2014'}</p></div>
+              <div className="overview-insight"><h3>Spread today</h3><p>{stats && activeMeta ? (<>Lowest <strong>{formatValue(stats.min, activeMeta.unit, activeMeta.decimals)}</strong> · Median <strong>{formatValue(stats.median, activeMeta.unit, activeMeta.decimals)}</strong> · highest <strong>{formatValue(stats.max, activeMeta.unit, activeMeta.decimals)}</strong> <span className="muted">({stats.count} economies, {activeMapQuery.data?.year ?? 'latest year'})</span></>) : '—'}</p></div>
+              <div className="overview-insight"><h3>Coverage</h3><p>{activeMeta ? (<><strong>{activeMapQuery.data?.values.length ?? '—'}</strong> of about 235 economies have {activeMeta.short_name ?? activeMeta.name} data for {activeMapQuery.data?.year ?? 'the latest year'}</>) : '—'}</p></div>
+              <div className="overview-insight"><h3>Biggest mover</h3><p>{biggestMover ? (<><strong>{biggestMover.s.name}</strong> <span className={"overview-stat-delta " + (biggestMover.chg >= 0 ? "up" : "down")}>{biggestMover.chg >= 0 ? "+" : ""}{biggestMover.chg.toFixed(1)}%</span> since {biggestMover.s.points[0]?.[0]}</>) : "—"}</p></div>
+              <div className="overview-insight"><h3>Latest move</h3><p>{activeSeries && activeLastChange != null && activeMeta ? (<><strong>{activeMeta.short_name ?? activeMeta.name}</strong> moved <span className={"overview-stat-delta " + (activeLastChange >= 0 ? "up" : "down")}>{activeLastChange >= 0 ? "+" : ""}{activeLastChange.toFixed(1)}%</span> in its latest year ({activeSeries.points[activeSeries.points.length - 1][0]})</>) : "—"}</p></div>
+              <div className="overview-insight"><h3>Lowest today</h3><p>{bottomValue && activeMeta ? (<>{bottomValue.iso3} · <strong>{formatValue(bottomValue.value, activeMeta.unit, activeMeta.decimals)}</strong> <span className="muted">(rank #{bottomValue.rank} of {stats?.count ?? "—"})</span></>) : "—"}</p></div>
+              <div className="overview-insight"><h3>Leader today</h3><p>{topValues[0] && activeMeta ? (<><strong>#{topValues[0].rank}</strong> · {formatValue(topValues[0].value, activeMeta.unit, activeMeta.decimals)} <span className="muted">(top of {activeMeta.short_name ?? activeMeta.name})</span></>) : '—'}</p></div>
             </div>
 
             <div className="overview-chart-grid">
               <div className="overview-chart-card">
-                <h3>How the world moved</h3>
-                <p className="muted">Median over time — each line has its own scale (see axes).</p>
-                <Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} height={narrow ? 240 : 280} /></Suspense>
+                <h3>Median trend — {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : 'selected indicator'}</h3>
+                <p className="muted">One clean axis at a time. Click a stat card above to switch the indicator.</p>
+                <Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} selectedId={activeSeriesId} compact={narrow} height={narrow ? 240 : 280} /></Suspense>
               </div>
               <div className="overview-chart-card">
                 <h3>Growth since the first year (indexed)</h3>
@@ -250,13 +259,23 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
               <p className="muted">Single-click to select a bar. Double-click or double-tap it to open the country profile.</p>
               {activeMeta && topValues.length ? (
                 <Suspense fallback={<ChartSkeleton height={300} />}>
-                  <BarChart items={topValues.map((v, i) => ({ id: v.iso3, label: v.iso3, value: v.value, color: SERIES_COLORS[i % SERIES_COLORS.length], note: 'Rank #' + v.rank }))} format={(value) => formatValue(value, activeMeta.unit, activeMeta.decimals)} height={narrow ? 280 : 300} compact={narrow} onSelect={(iso3) => navigate(`/country/${iso3}`)} />
+                  <BarChart items={topValues.map((v, i) => ({ id: v.iso3, label: v.iso3, value: v.value, color: SERIES_COLORS[i % SERIES_COLORS.length], note: 'Rank #' + v.rank }))} format={(value) => formatValue(value, activeMeta.unit, activeMeta.decimals)} xTitle={activeMeta.unit} height={narrow ? 280 : 300} compact={narrow} onSelect={(iso3) => navigate(`/country/${iso3}`)} />
                 </Suspense>
               ) : (<p className="muted">Ranking loads with the map data…</p>)}
             </div>
 
+            <div className="overview-chart-card" style={{ marginTop: 14 }}>
+              <h3>Biggest movers — change since the first recorded year</h3>
+              <p className="muted">Percent change of the median country, green = up, red = down. Click a stat card above to see that indicator on the map.</p>
+              {changeItems.length ? (
+                <Suspense fallback={<ChartSkeleton height={240} />}>
+                  <BarChart items={changeItems} format={(value) => (value >= 0 ? '+' : '') + value.toFixed(1) + '%'} xTitle="Percent change since first year" height={narrow ? 220 : 250} compact={narrow} onSelect={(id) => { setActiveId(id); onJumpToIndicator?.(id); }} />
+                </Suspense>
+              ) : (<p className="muted">Change data loads with the medians above…</p>)}
+            </div>
+
             <p className="chart-note muted no-print">
-              Hover or tap a point for the exact median value. Stat-card colours match the chart legends; click a card to jump to that indicator on the map above.
+              Hover or tap a point for the exact median value. Click a card above to jump to that indicator on the map.
             </p>
           </>
         )}

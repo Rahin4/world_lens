@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-cartesian-dist-min';
-import { formatCompact, formatValue } from '../lib/format';
+import { formatCompact, formatValue, niceTicks, tickFormat } from '../lib/format';
 import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 
@@ -63,7 +63,7 @@ export default function ScatterChart({
       customdata: points.map((p) => [
         formatValue(p.x, xUnit, xDecimals),
         formatValue(p.y, yUnit, yDecimals),
-        p.population ? formatCompact(p.population) : 'n/a',
+        p.population ? formatCompact(p.population) : 'No data',
         p.iso3,
       ]),
       marker: {
@@ -108,6 +108,11 @@ export default function ScatterChart({
       });
     }
 
+    const xs = points.map((p) => p.x).filter(Number.isFinite), ys = points.map((p) => p.y).filter(Number.isFinite);
+    const xtv = xs.length ? niceTicks(Math.min(...xs), Math.max(...xs)) : [];
+    const ytv = ys.length ? niceTicks(Math.min(...ys), Math.max(...ys)) : [];
+    const xticks = xtv.length > 1 ? { tickvals: xtv, ticktext: xtv.map(tickFormat) } : {};
+    const yticks = ytv.length > 1 ? { tickvals: ytv, ticktext: ytv.map(tickFormat) } : {};
     const layout = {
       height,
       margin: { l: 72, r: 20, t: 16, b: 56 },
@@ -125,6 +130,7 @@ export default function ScatterChart({
         zeroline: false,
         linecolor: t.border,
         tickfont: { size: 11 },
+        ...xticks,
         fixedrange: true,
       },
       yaxis: {
@@ -134,6 +140,7 @@ export default function ScatterChart({
         zeroline: false,
         linecolor: t.border,
         tickfont: { size: 11 },
+        ...yticks,
         fixedrange: true,
       },
       shapes,

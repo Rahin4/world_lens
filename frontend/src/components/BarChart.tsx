@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-cartesian-dist-min';
+import { niceTicks, tickFormat } from '../lib/format';
 import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 
@@ -47,6 +48,9 @@ export default function BarChart({ items, format, height = 320, xTitle, compact 
       hovertemplate: '<b>%{customdata[2]}</b><br>%{customdata[0]}<br>%{customdata[1]}<extra></extra>',
       hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
     };
+    const xmax = ordered.length ? Math.max(...ordered.map((d) => d.value)) : 0;
+    const xtickVals = xmax > 0 ? niceTicks(0, xmax) : [];
+    const xticks = xtickVals.length > 1 ? { tickvals: xtickVals, ticktext: xtickVals.map(tickFormat) } : {};
     const layout = {
       height,
       margin: { l: leftMargin, r: 16, t: 8, b: 36 },
@@ -59,6 +63,7 @@ export default function BarChart({ items, format, height = 320, xTitle, compact 
       dragmode: false as const,
       xaxis: {
         title: { text: xTitle ?? '', font: { size: 11 } },
+        ...xticks,
         gridcolor: t.grid,
         zeroline: false,
         linecolor: t.border,
