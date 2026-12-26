@@ -3339,3 +3339,17 @@ body {
 /* --- Charts never zoom/pan on touch or wheel (click/tap selects) --- */
 .bars-chart, .chart-card .plotly, .trend-block .plotly, .map-wrap .plotly { touch-action: pan-y; }
 .trend-block .plotly, .scatter-wrap .plotly { touch-action: pan-y !important; }
+
+/* World overview section + chart lock refinements (appended last) */
+.overview-card { position: relative; overflow: hidden; }
+.overview-lede { margin: 0 0 14px; line-height: 1.5; max-width: 72ch; }
+.overview-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.overview-stat { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; background: var(--card-gradient); display: flex; flex-direction: column; gap: 2px; box-shadow: 0 1px 3px rgba(8,145,178,.08), 0 0 12px rgba(56,189,248,.08) inset; }
+.overview-stat-name { font-size: .78rem; font-weight: 700; letter-spacing: .02em; color: var(--muted); text-transform: uppercase; }
+.overview-stat-value { font-size: 1.35rem; font-weight: 800; line-height: 1.15; color: var(--text); }
+.overview-stat-sub { font-size: .8rem; color: var(--muted); }
+.overview-chart .plotly { touch-action: pan-y; }
+@media (max-width: 560px) {
+  .overview-stats { grid-template-columns: repeat(2, 1fr); }
+  .overview-stat-value { font-size: 1.15rem; }
+}

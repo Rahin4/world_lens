@@ -45,9 +45,13 @@ function clampAxis(range: [number, number], world: [number, number], minSpan: nu
 }
 
 function clampView(lon: [number, number], lat: [number, number]) {
+  // Latitude is LOCKED to the default world view: the map can only move
+  // left/right (longitude pan + button zoom). It can never move up/down,
+  // and zooming in never crops the top or bottom off the world.
+  void lat;
   return {
     lon: clampAxis(lon, WORLD_LON, MIN_LON_SPAN),
-    lat: clampAxis(lat, WORLD_LAT, MIN_LAT_SPAN),
+    lat: [...WORLD_LAT] as [number, number],
   };
 }
 
@@ -106,6 +110,7 @@ export default function MapChart({
 
   // Remember the viewport Plotly reports, but never trigger a React re-render.
   // If a wheel/pinch zoom or drag goes past the world limits, pull the view back.
+  // Latitude is fixed, so any vertical pan/zoom from Plotly is pulled back.
   const rememberView = (event: Record<string, unknown>) => {
     const lon = event['geo.lonaxis.range'] as [number, number] | undefined;
     const lat = event['geo.lataxis.range'] as [number, number] | undefined;

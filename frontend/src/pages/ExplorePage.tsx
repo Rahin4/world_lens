@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   apiGet,
   apiUrl,
@@ -28,6 +28,8 @@ import type { BarItem } from '../components/BarChart';
 const MapChart = lazy(() => import('../components/MapChart'));
 const LineChart = lazy(() => import('../components/LineChart'));
 const BarChart = lazy(() => import('../components/BarChart'));
+const OverviewChart = lazy(() => import('../components/OverviewChart'));
+import type { OverviewSeries } from '../components/OverviewChart';
 
 const DEFAULT_INDICATOR = 'gdp_per_capita_usd';
 const MAX_TREND_COUNTRIES = 4;
@@ -103,6 +105,91 @@ function TrendBlock({ indicator, countries, narrow, onPointSelect }: { indicator
       )}
       <Attribution source={indicator.source} />
     </div>
+  );
+}
+
+/** Headline indicators for the 'World right now' overview: world medians over
+ *  time plus the latest value and direction of travel. Data is live from the
+ *  same API the map uses; nothing here is hard-coded. */
+const OVERVIEW_IDS = ['population', 'gdp_per_capita_usd', 'life_expectancy_years', 'co2_per_capita', 'renewables_share_energy'] as const;
+
+function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow: boolean }) {
+  const { ref: boxRef, near } = useNearViewport<HTMLDivElement>();
+  const byId = useMemo(() => new Map((catalog?.indicators ?? []).map((i) => [i.id, i])), [catalog]);
+  const ids = OVERVIEW_IDS.filter((id) => byId.has(id));
+
+  const medians = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ['overview-median', id],
+      queryFn: () => apiGet<MedianResponse>(`/series/${id}/median`),
+      enabled: near && ids.length > 0,
+    })),
+  });
+
+  const series: OverviewSeries[] = useMemo(() => {
+    return ids
+      .map((id, i) => {
+        const meta = byId.get(id);
+        const data = medians[i]?.data;
+        if (!meta || !data || data.points.length < 2) return null;
+        return {
+          id,
+          name: meta.short_name ?? meta.name,
+          unit: meta.unit,
+          decimals: meta.decimals,
+          points: data.points,
+        } as OverviewSeries;
+      })
+      .filter((s): s is OverviewSeries => s !== null);
+  }, [ids, byId, medians]);
+
+  const loading = near && medians.some((m) => m.isLoading);
+
+  return (
+    <section className="card overview-card" id="world-overview" aria-label="World overview">
+      <div className="card-head">
+        <h2>🌍 World right now</h2>
+        <span className="pill pill-small">Live from the dataset</span>
+      </div>
+      <p className="muted overview-lede">
+        The latest world medians from our open data — the middle country for each
+        indicator, and how the world has moved over time. Curves use separate
+        scales, so read each line by its own axis on the left or right.
+      </p>
+      <div ref={boxRef}>
+        {!near || loading ? (
+          <ChartSkeleton height={narrow ? 260 : 320} />
+        ) : series.length === 0 ? (
+          <p className="muted">World overview data is unavailable right now. Please try again in a moment.</p>
+        ) : (
+          <>
+            <div className="overview-stats">
+              {series.map((s) => {
+                const last = s.points[s.points.length - 1];
+                const prev = s.points[s.points.length - 2];
+                const up = last[1] >= prev[1];
+                return (
+                  <div className="overview-stat" key={s.id}>
+                    <span className="overview-stat-name">{s.name}</span>
+                    <span className="overview-stat-value">{formatValue(last[1], s.unit, s.decimals)}</span>
+                    <span className="overview-stat-sub">
+                      {last[0]} · {up ? '▲' : '▼'} vs {prev[0]}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+            <Suspense fallback={<ChartSkeleton height={narrow ? 260 : 320} />}>
+              <OverviewChart series={series} height={narrow ? 260 : 320} />
+            </Suspense>
+            <p className="chart-note muted no-print">
+              Hover or tap a point for the exact median value. Each line has its own scale;
+              the legend colours match the stat cards above.
+            </p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -444,9 +531,9 @@ export default function ExplorePage() {
                 </span>
               </div>
               {mapQuery.isLoading && !mapData ? (
-                <ChartSkeleton height={narrow ? 340 : 520} />
+                <ChartSkeleton height={narrow ? 420 : 520} />
               ) : (
-                <Suspense fallback={<ChartSkeleton height={narrow ? 340 : 520} />}>
+                <Suspense fallback={<ChartSkeleton height={narrow ? 420 : 520} />}>
                   {mapData ? (
                     <MapChart
                       values={mapData.values}
@@ -457,7 +544,7 @@ export default function ExplorePage() {
                       year={mapData.year}
                       scale={scale}
                       sourceName={indicator.source.name}
-                      height={narrow ? 340 : 520}
+                      height={narrow ? 420 : 520}
                       onSelectCountry={(iso3) => navigate(`/country/${iso3}`)}
                     />
                   ) : null}
@@ -793,6 +880,8 @@ export default function ExplorePage() {
               </details>
             </section>
           </div>
+
+          <WorldOverview catalog={catalog} narrow={narrow} />
 
           <section className="card numbers-guide" id="numbers-guide" aria-label="What the numbers and symbols mean">
             <div className="card-head">
