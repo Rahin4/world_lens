@@ -103,7 +103,7 @@ export default function BarChart({ items, format, height = 320, xTitle, compact 
       />
       {selectedItem ? (
         <p className="bars-selected-hint" role="status">
-          <strong>{selectedItem.label}</strong> \u00b7 {format(selectedItem.value)} \u2014 double-click / double-tap to open the full profile \u2192
+          <strong>{selectedItem.label}</strong> · {format(selectedItem.value)} — double-click / double-tap to open the full profile →
         </p>
       ) : null}
     </div>

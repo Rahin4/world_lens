@@ -198,7 +198,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
         <span className="pill pill-small">Live from the dataset</span>
       </div>
       <p className="muted overview-lede">
-        The big picture at a glance \u2014 the middle country (median) for each headline indicator, how it has
+        The big picture at a glance — the middle country (median) for each headline indicator, and how it has
         grown since the first recorded year, and who leads today. Click any card below to see it on the map.
       </p>
       <div ref={boxRef}>
@@ -219,7 +219,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
                   <button type="button" key={s.id} className={'overview-stat' + (isActive ? ' is-active' : '')} aria-pressed={isActive} onClick={() => { setActiveId(s.id); onJumpToIndicator?.(s.id); }} title={'View ' + s.name + ' on the map'}>
                     <span className="overview-stat-name">{s.name}</span>
                     <span className="overview-stat-value">{formatValue(last[1], s.unit, s.decimals)}</span>
-                    <span className="overview-stat-sub">{last[0]} \u00b7 {up ? '\u25b2' : '\u25bc'} vs {prev?.[0]}</span>
+                    <span className="overview-stat-sub">{last[0]} · {up ? '▲' : '▼'} vs {prev?.[0]}</span>
                     {chg != null ? (<span className={'overview-stat-delta ' + (chg >= 0 ? 'up' : 'down')}>{chg >= 0 ? '+' : ''}{chg.toFixed(1)}% since {s.points[0][0]}</span>) : null}
                   </button>
                 );
@@ -227,15 +227,15 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
             </div>
 
             <div className="overview-insights" aria-label="Key insights">
-              <div className="overview-insight"><h3>Spread today</h3><p>{stats && activeMeta ? (<>Lowest <strong>{formatValue(stats.min, activeMeta.unit, activeMeta.decimals)}</strong> \u00b7 median <strong>{formatValue(stats.median, activeMeta.unit, activeMeta.decimals)}</strong> \u00b7 highest <strong>{formatValue(stats.max, activeMeta.unit, activeMeta.decimals)}</strong> <span className="muted">({stats.count} economies, {activeMapQuery.data?.year})</span></>) : '\u2014'}</p></div>
+              <div className="overview-insight"><h3>Spread today</h3><p>{stats && activeMeta ? (<>Lowest <strong>{formatValue(stats.min, activeMeta.unit, activeMeta.decimals)}</strong> · Median <strong>{formatValue(stats.median, activeMeta.unit, activeMeta.decimals)}</strong> · highest <strong>{formatValue(stats.max, activeMeta.unit, activeMeta.decimals)}</strong> <span className="muted">({stats.count} economies, {activeMapQuery.data?.year})</span></>) : '\u2014'}</p></div>
               <div className="overview-insight"><h3>Coverage</h3><p>{activeMeta ? (<><strong>{activeMapQuery.data?.values.length ?? '\u2014'}</strong> of ~235 economies have {activeMeta.short_name ?? activeMeta.name} data for {activeMapQuery.data?.year ?? 'the latest year'}</>) : '\u2014'}</p></div>
-              <div className="overview-insight"><h3>Leader today</h3><p>{topValues[0] && activeMeta ? (<><strong>#{topValues[0].rank}</strong> \u00b7 {formatValue(topValues[0].value, activeMeta.unit, activeMeta.decimals)} <span className="muted">(top of {activeMeta.short_name ?? activeMeta.name})</span></>) : '\u2014'}</p></div>
+              <div className="overview-insight"><h3>Leader today</h3><p>{topValues[0] && activeMeta ? (<><strong>#{topValues[0].rank}</strong> · {formatValue(topValues[0].value, activeMeta.unit, activeMeta.decimals)} <span className="muted">(top of {activeMeta.short_name ?? activeMeta.name})</span></>) : '\u2014'}</p></div>
             </div>
 
             <div className="overview-chart-grid">
               <div className="overview-chart-card">
                 <h3>How the world moved</h3>
-                <p className="muted">Median over time \u2014 each line has its own scale (see axes).</p>
+                <p className="muted">Median over time — each line has its own scale (see axes).</p>
                 <Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} height={narrow ? 240 : 280} /></Suspense>
               </div>
               <div className="overview-chart-card">
@@ -246,13 +246,13 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
             </div>
 
             <div className="overview-chart-card" style={{ marginTop: 14 }}>
-              <h3>Top 10 today \u2014 {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : ''} ({activeMapQuery.data?.year ?? ''})</h3>
-              <p className="muted">Click a country name to open its full profile. Double-click / double-tap the bar itself also works.</p>
+              <h3>Top 10 today — {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : ''} ({activeMapQuery.data?.year ?? ''})</h3>
+              <p className="muted">Single-click to select a bar. Double-click or double-tap it to open the country profile.</p>
               {activeMeta && topValues.length ? (
                 <Suspense fallback={<ChartSkeleton height={300} />}>
                   <BarChart items={topValues.map((v, i) => ({ id: v.iso3, label: v.iso3, value: v.value, color: SERIES_COLORS[i % SERIES_COLORS.length], note: 'Rank #' + v.rank }))} format={(value) => formatValue(value, activeMeta.unit, activeMeta.decimals)} height={narrow ? 280 : 300} compact={narrow} onSelect={(iso3) => navigate(`/country/${iso3}`)} />
                 </Suspense>
-              ) : (<p className="muted">Ranking loads with the map data\u2026</p>)}
+              ) : (<p className="muted">Ranking loads with the map data…</p>)}
             </div>
 
             <p className="chart-note muted no-print">

@@ -712,7 +712,7 @@ export default function ComparePage() {
             <p className="chart-note muted">
               Each bar is the total change from the first to the last year that the country has data for this
               indicator. A bar below zero is a fall.
-              <span className="no-print"> Click a bar to open the country profile.</span>
+              <span className="no-print"> Single-click to select a bar. Double-click or double-tap to open the country profile.</span>
             </p>
             {metaA ? <Attribution source={metaA.source} /> : null}
           </section>
@@ -743,7 +743,7 @@ export default function ComparePage() {
             />
             <p className="chart-note muted">
               Each bar is the latest value at or before {scatterYearLabel}.
-              <span className="no-print"> Click a bar to open the country profile.</span>
+              <span className="no-print"> Single-click to select a bar. Double-click or double-tap to open the country profile.</span>
             </p>
           </section>
 

@@ -3733,3 +3733,25 @@ a:focus-visible {
 .overview-chart-card h3 { margin:0 0 2px; font-size:.95rem; }
 .overview-chart-card .muted { font-size:.82rem; }
 @media (max-width:900px){ .overview-chart-grid{ grid-template-columns:1fr; } }
+
+/* === Text + mobile fixes (end-to-end audit) === */
+html, body { max-width: 100%; overflow-x: hidden; }
+img, svg, canvas { max-width: 100%; }
+@media (max-width: 760px) {
+  .page-head-picker, .control-col, .year-control, .select-wrap select, .filter-row input { min-width: 0 !important; flex-basis: auto; }
+  .explore-hero-picker { min-width: 0 !important; width: 100%; }
+  .year-slider { min-width: 0; }
+  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-wide { min-width: 560px; }
+  .nav a { min-height: 44px; display: inline-flex; align-items: center; padding: 10px 12px; }
+  .seg-btn, .region-chip, .quick-chip, .icon-btn { min-height: 44px; }
+  .map-zoom-btn { width: 44px; height: 44px; }
+  .dropdown-option, .search-item { min-height: 44px; }
+  input[type='text'], input[type='search'], input[type='number'], select, textarea { font-size: 16px; }
+  .overview-stat, .card, .overview-chart-card, .overview-insight { min-width: 0; }
+  .map-hover-open, .map-hover-foot { white-space: normal; }
+}
+@media (max-width: 400px) {
+  .table-wide { min-width: 500px; }
+  .map-controls-colorbar-bar { width: 90px; }
+}

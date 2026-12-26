@@ -496,7 +496,7 @@ export default function MapChart({
           )}
           <p className="map-hover-foot">
             <span>{sourceName}</span>
-            <span className="map-hover-open">Double-click for full profile \u2192</span>
+            <span className="map-hover-open">Double-click for full profile →</span>
           </p>
         </div>
       ) : null}
@@ -515,7 +515,7 @@ export default function MapChart({
         <span>{formatValue(colorByIso.high, unit, decimals)}</span>
         <span className="map-controls-scale-label">High</span>
       </div>
-      <p className="map-controls-hint muted">Tap / click a country to preview \u00b7 double-tap to open its profile \u00b7 drag to pan \u00b7 pinch or scroll to zoom</p>
+      <p className="map-controls-hint muted">Tap or click a country to preview it. Double-tap to open its profile. Drag to pan, pinch or scroll to zoom.</p>
     </div>
     </>
   );
