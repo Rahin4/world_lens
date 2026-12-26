@@ -110,3 +110,10 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleString('en', { dateStyle: 'medium', timeStyle: 'short' });
 }
+
+/** Shorten a chart label to at most maxChars, ending with an ellipsis when cut. */
+export function shortenLabel(text: string, maxChars: number): string {
+  const limit = Math.max(4, Math.floor(maxChars));
+  if (text.length <= limit) return text;
+  return text.slice(0, Math.max(1, limit - 1)).trimEnd() + '…';
+}

@@ -15,7 +15,8 @@ export default function OverviewChart({ series, selectedId, height = 300, compac
   const model = useMemo(() => { if (!active) return null; const ys = active.points.map((p) => p[1]).filter(Number.isFinite); const xs = active.points.map((p) => p[0]).filter(Number.isFinite); if (!ys.length || !xs.length) return null; const minY = Math.min(...ys), maxY = Math.max(...ys); const pad = (maxY - minY) * 0.08 || 1; return { minY: minY - pad, maxY: maxY + pad, minX: Math.min(...xs), maxX: Math.max(...xs), ticks: niceTicks(minY, maxY) }; }, [active]);
   if (!active || !model) return <div className="chart-empty" style={{ height }}><p>No world trend data available right now.</p></div>;
   const color = SERIES_COLORS[Math.max(0, chosen.findIndex((s) => s.id === active.id)) % SERIES_COLORS.length];
-  const left = compact ? 56 : 66, right = 14, top = 12, bottom = 44; const plotW = Math.max(80, width - left - right); const plotH = Math.max(40, height - top - bottom);
+  const longestTick = Math.max(...model.ticks.map((tick) => tickFormat(tick).length), 3);
+  const left = Math.max(compact ? 52 : 62, Math.min(104, longestTick * 6.5 + 18)), right = 14, top = 12, bottom = 44; const plotW = Math.max(80, width - left - right); const plotH = Math.max(40, height - top - bottom);
   const spanX = model.maxX - model.minX || 1; const spanY = model.maxY - model.minY || 1;
   const x = (year: number) => left + ((year - model.minX) / spanX) * plotW; const y = (v: number) => top + (1 - (v - model.minY) / spanY) * plotH;
   const xStep = compact ? 10 : 5; const xTicks: number[] = []; for (let yr = Math.ceil(model.minX / xStep) * xStep; yr <= model.maxX; yr += xStep) xTicks.push(yr); if (!xTicks.length) xTicks.push(model.minX, model.maxX);

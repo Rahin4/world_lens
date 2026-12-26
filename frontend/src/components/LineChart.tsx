@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { axisTitle, formatValue, niceTicks, tickFormat } from '../lib/format';
+import { axisTitle, formatValue, niceTicks, shortenLabel, tickFormat } from '../lib/format';
 import { chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 import { useChartWidth } from './useChartWidth';
@@ -23,9 +23,18 @@ export default function LineChart({ series, unit, decimals, yTitle, height = 360
     return { minX, maxX, minY: minY - pad, maxY: maxY + pad, yTicks };
   }, [series]);
   if (series.every((s) => s.points.length === 0) || !model) return <div className="chart-empty" style={{ height }}><p>No data to plot for the current selection.</p></div>;
-  const legendRows = Math.ceil(series.length / (compact ? 2 : 4)); const top = 24 + legendRows * (compact ? 16 : 18);
   const left = compact ? 58 : 70; const right = compact ? 12 : 18; const bottom = 48;
-  const plotW = Math.max(80, width - left - right); const plotH = Math.max(40, height - top - bottom);
+  const availW = Math.max(120, width - left - right);
+  // Legend columns adapt to the longest name so entries never run into the
+  // next one; names are shortened to fit their slot (full name on hover).
+  const longestName = series.reduce((m, s) => Math.max(m, s.name.length), 1);
+  const wantCols = Math.max(1, Math.floor(availW / (longestName * 6 + 34)));
+  const perRow = Math.max(1, Math.min(compact ? 2 : 4, wantCols, series.length || 1));
+  const legendRows = series.length > 1 ? Math.ceil(series.length / perRow) : 0;
+  const rowHgt = compact ? 16 : 18;
+  const top = 14 + legendRows * rowHgt + 10;
+  const plotW = availW; const plotH = Math.max(40, height - top - bottom);
+  const slotChars = Math.max(6, Math.floor((plotW / perRow - 28) / 6));
   const { minX, maxX, minY, maxY } = model; const spanX = maxX - minX || 1; const spanY = maxY - minY || 1;
   const x = (year: number) => left + ((year - minX) / spanX) * plotW; const y = (v: number) => top + (1 - (v - minY) / spanY) * plotH;
   const xStep = compact ? 10 : 5; const xTicks: number[] = []; for (let yr = Math.ceil(minX / xStep) * xStep; yr <= maxX; yr += xStep) xTicks.push(yr); if (!xTicks.length) xTicks.push(minX, maxX);
@@ -34,7 +43,7 @@ export default function LineChart({ series, unit, decimals, yTitle, height = 360
   return (
     <div className="line-chart-wrap wl-chart" ref={ref}>
       <svg className="wl-svg" width={width} height={height} viewBox={"0 0 " + width + " " + height} role="img" aria-label="Line chart">
-        {series.length > 1 ? series.map((s, i) => { const perRow = compact ? 2 : 4; const lx = left + (i % perRow) * (plotW / perRow); const ly = 14 + Math.floor(i / perRow) * (compact ? 16 : 18); const c = s.color ?? t.colors[i % t.colors.length]; return <g key={s.name}><line x1={lx} y1={ly} x2={lx + 18} y2={ly} stroke={c} strokeWidth="3" strokeDasharray={s.dash === 'dash' ? '5 3' : s.dash === 'dot' ? '1.5 3' : undefined} /><text x={lx + 24} y={ly + 4} fontSize="11" fill={t.text}>{s.name}</text></g>; }) : null}
+        {series.length > 1 ? series.map((s, i) => { const lx = left + (i % perRow) * (plotW / perRow); const ly = 14 + Math.floor(i / perRow) * rowHgt + 4; const c = s.color ?? t.colors[i % t.colors.length]; const label = shortenLabel(s.name, slotChars); return <g key={s.name}><title>{s.name}</title><line x1={lx} y1={ly} x2={lx + 18} y2={ly} stroke={c} strokeWidth="3" strokeDasharray={s.dash === 'dash' ? '5 3' : s.dash === 'dot' ? '1.5 3' : undefined} /><text x={lx + 24} y={ly + 4} fontSize="11" fill={t.text}>{label}</text></g>; }) : null}
         {model.yTicks.map((tick) => <g key={tick}><line x1={left} y1={y(tick)} x2={left + plotW} y2={y(tick)} stroke={t.grid} strokeWidth="1" /><text x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill={t.muted}>{tickFormat(tick)}</text></g>)}
         {xTicks.map((yr) => <text key={yr} x={x(yr)} y={height - (xTitle ? 16 : 8)} textAnchor="middle" fontSize="11" fill={t.muted} transform={compact ? "rotate(-35 " + x(yr) + " " + (height - 16) + ")" : undefined}>{yr}</text>)}
         {series.map((s, idx) => { const c = s.color ?? t.colors[idx % t.colors.length]; const segs: string[] = []; let cur = ''; const pt = (year: number, v: number) => x(year).toFixed(1) + ',' + y(v).toFixed(1); for (const [year, v] of s.points) { if (!Number.isFinite(v)) { if (cur) segs.push(cur); cur = ''; continue; } cur += (cur ? ' L' : 'M') + pt(year, v) + ' '; } if (cur) segs.push(cur); return (
