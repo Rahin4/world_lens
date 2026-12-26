@@ -26,6 +26,12 @@ export function ChartExport({ item }: Props) {
 
   const exportJpeg = async () => {
     setError(null);
+    const hdRoot = document.getElementById(item.targetId);
+    const hd = hdRoot?.querySelector('canvas.map-canvas') as (HTMLCanvasElement & { __wlExportHD?: () => string }) | null;
+    if (hd?.__wlExportHD) {
+      try { const a = document.createElement('a'); a.href = hd.__wlExportHD(); a.download = item.filename + '.jpg'; a.click(); } catch { setError('Could not export the map image.'); }
+      return;
+    }
     const root = document.getElementById(item.targetId);
     const gd = root?.querySelector('.js-plotly-plot') as
       | (HTMLElement & { data?: unknown[]; layout?: Record<string, unknown> })
@@ -37,7 +43,7 @@ export function ChartExport({ item }: Props) {
     setBusy(true);
     try {
       const module =
-        item.bundle === 'geo' ? await import('plotly.js-geo-dist-min') : await import('plotly.js-cartesian-dist-min');
+        await import('plotly.js-cartesian-dist-min');
       const Plotly = module.default as unknown as PlotlyWithExport;
       if (!Plotly.downloadImage) throw new Error('Image export is not available in this browser.');
       // JPEG has no transparency, so use the page paper color (light or dark) behind the chart.
