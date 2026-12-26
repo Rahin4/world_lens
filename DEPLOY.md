@@ -56,6 +56,6 @@ Your bucket: **s3.us-east-005.backblazeb2.com** (endpoint) · private · keep-al
 
 ## Notes / free-tier limits
 - Render free sleeps after ~15 min idle, but the API Worker cron pings it every 5 minutes, so it stays awake.
-- Data updates: run the pipeline locally, re-upload `worldlens.duckdb` to B2 (Overwrite, raw or gzip); the backend picks it up on its next start. Never commit the .duckdb to Git.
+- Data updates: run the pipeline locally, re-upload `worldlens.duckdb` to B2 (Overwrite, raw or gzip); the backend picks it up on its next start. The live B2 object is currently gzip-compressed (12.4 MB instead of 99 MB). Never commit the .duckdb to Git.
 - B2 free egress is limited to about 3x the stored file size per day. The keep-alive cron avoids wake downloads and the gzip file cuts each restart download to ~12 MB. For zero egress cost, put the same file in Cloudflare R2 (free tier) and point `WORLDLENS_WAREHOUSE_URL` at it.
 - Local dev unchanged: Vite proxies `/api` to the local FastAPI server.
