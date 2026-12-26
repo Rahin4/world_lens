@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+﻿import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { SearchBox } from './SearchBox';
 import { Logo } from './Logo';
@@ -7,12 +7,38 @@ import { API_BASE, apiUrl } from '../api/client';
 
 export function Layout({ children }: { children: ReactNode }) {
   const { isDark, toggle } = useTheme();
+  // Mobile header: slides away while scrolling down, returns on scroll up.
+  // Desktop keeps the sticky header pinned at all times.
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastY = useRef(0);
+  const ticking = useRef(false);
+
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 760px)');
+    if (!mobile.matches) return;
+    lastY.current = window.scrollY;
+    const onScroll = () => {
+      if (ticking.current) return;
+      ticking.current = true;
+      window.requestAnimationFrame(() => {
+        ticking.current = false;
+        const y = window.scrollY;
+        const delta = y - lastY.current;
+        // Hide after scrolling past the header height; small jitters ignored.
+        if (y > 140 && delta > 4) setHeaderHidden(true);
+        else if (delta < -4 || y <= 140) setHeaderHidden(false);
+        lastY.current = y;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   return (
     <div className="app">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <header className="topbar">
+      <header className={`topbar${headerHidden ? ' topbar-hidden' : ''}`} aria-hidden={headerHidden || undefined}>
         <div className="topbar-inner">
           <Link to="/" className="brand" aria-label="WorldLens home">
             <Logo size={26} />

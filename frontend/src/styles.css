@@ -3353,3 +3353,27 @@ body {
   .overview-stats { grid-template-columns: repeat(2, 1fr); }
   .overview-stat-value { font-size: 1.15rem; }
 }
+
+/* ============================================================
+   Mobile header: glide away on scroll-down, glide back on
+   scroll-up (desktop keeps the pinned header). Appended last.
+   ============================================================ */
+@media (max-width: 760px) {
+  .topbar {
+    transition: transform .38s cubic-bezier(.22,.9,.32,1), opacity .3s ease, box-shadow .3s ease;
+    will-change: transform, opacity;
+  }
+  .topbar.topbar-hidden {
+    transform: translateY(calc(-100% - 14px));
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: none;
+  }
+  .topbar:not(.topbar-hidden) {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar { transition: none; }
+}
