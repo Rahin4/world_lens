@@ -9,7 +9,11 @@ export interface ChartTheme {
   grid: string;
   land: string;
   border: string;
+  coast: string;
   ocean: string;
+  mapLabel: string;
+  mapLabelHalo: string;
+  oceanLabel: string;
   hoverBg: string;
   hoverText: string;
   colors: string[];
@@ -38,9 +42,13 @@ const LIGHT_THEME: ChartTheme = {
   text: '#0f1c28',
   muted: '#3f5468',
   grid: '#e5e8ec',
-  land: '#e3e7eb',
-  border: '#c7ced6',
-  ocean: '#f3f6f9',
+  land: '#e7edf2',
+  border: '#4f6a7d',
+  coast: '#31556d',
+  ocean: '#b9e2f7',
+  mapLabel: '#0b1b2b',
+  mapLabelHalo: '#ffffff',
+  oceanLabel: '#1f5f8b',
   hoverBg: '#ffffff',
   hoverText: '#111827',
   colors: SERIES_COLORS,
@@ -54,9 +62,13 @@ const DARK_THEME: ChartTheme = {
   text: '#dde5ec',
   muted: '#9aa7b4',
   grid: '#2c3946',
-  land: '#26323d',
-  border: '#3a4857',
-  ocean: '#0f1419',
+  land: '#223244',
+  border: '#6f9bbd',
+  coast: '#9cc7e8',
+  ocean: '#0b2137',
+  mapLabel: '#f2f8ff',
+  mapLabelHalo: '#07121f',
+  oceanLabel: '#6db4dd',
   hoverBg: '#0f1419',
   hoverText: '#e8edf2',
   colors: SERIES_COLORS,

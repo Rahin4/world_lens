@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { CheckIcon } from './Icons';
 
 export interface DropdownOption {
   value: string;
@@ -173,7 +174,7 @@ export function Dropdown({
                     </span>
                     {option.value === value ? (
                       <span className="dropdown-check" aria-hidden="true">
-                        ✓
+                        <CheckIcon size={14} />
                       </span>
                     ) : null}
                   </button>

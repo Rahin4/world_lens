@@ -18,6 +18,8 @@ import { useIdleReady, useNearViewport } from '../lib/defer';
 import { useTheme } from '../lib/theme-context';
 import { Attribution } from '../components/Attribution';
 import { Logo, LogoMark } from '../components/Logo';
+import { GlobeIcon, PauseIcon, PlayIcon } from '../components/Icons';
+import { MAP_REGIONS, findRegion } from '../lib/mapRegions';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ChartExport } from '../components/ExportPanel';
 import { IndicatorSelect } from '../components/IndicatorSelect';
@@ -148,7 +150,7 @@ function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow:
   return (
     <section className="card overview-card" id="world-overview" aria-label="World overview">
       <div className="card-head">
-        <h2>🌍 World right now</h2>
+        <h2><span className="h2-with-icon"><GlobeIcon size={18} /> World right now</span></h2>
         <span className="pill pill-small">Live from the dataset</span>
       </div>
       <p className="muted overview-lede">
@@ -210,6 +212,7 @@ export default function ExplorePage() {
     .slice(0, MAX_TREND_COUNTRIES)
     .map((code) => code.toUpperCase());
   const trendParam = params.get('trend');
+  const region = findRegion(params.get('region'));
 
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const [playing, setPlaying] = useState(false);
@@ -410,7 +413,7 @@ export default function ExplorePage() {
           disabled={years.length < 2}
           aria-pressed={playing}
         >
-          <span className="play-icon" aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+          <span className="play-icon" aria-hidden="true">{playing ? <PauseIcon size={13} /> : <PlayIcon size={13} />}</span>
           {playing ? 'Pause' : 'Play'}
         </button>
         <div className="year-slider">
@@ -493,9 +496,9 @@ export default function ExplorePage() {
           <p className="eyebrow explore-hero-eyebrow">Play with real world data</p>
           <h1>Play with the data. <span className="hero-gradient-text">See the world change.</span></h1>
           <p className="lede explore-hero-lede">
-            Pick any indicator, press Play, and watch decades move across the map. Then zoom in, drag around, click a country, and compare it against the rest — every number keeps its source and license.
+            Pick any indicator, press Play, and watch decades move across the map. Pick a region, zoom in, drag around, click a country, and compare it against the rest — every number keeps its source and license.
           </p>
-          <p className="explore-hero-live"><span className="live-dot" aria-hidden="true" /> Live from the WorldLens warehouse — drag the map, scroll to zoom, tap any country.</p>
+          <p className="explore-hero-live"><span className="live-dot" aria-hidden="true" /> Live from the WorldLens warehouse — drag to move, use + and − to zoom in or out, or pick a region. Tap any country.</p>
         </div>
         <div className="explore-hero-globe" aria-hidden="true">
           <div className="hero-globe-ring" />
@@ -522,6 +525,22 @@ export default function ExplorePage() {
               aria-label={`World map of ${indicator.name} in ${currentYear ?? ''}`}
             >
               {mapToolbar}
+              <div className="map-region-row no-print" role="group" aria-label="Map region">
+                <span className="map-region-label">Map region</span>
+                <div className="map-region-chips">
+                  {MAP_REGIONS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`region-chip ${item.id === region.id ? 'active' : ''}`}
+                      aria-pressed={item.id === region.id}
+                      onClick={() => set({ region: item.id === 'world' ? null : item.id })}
+                    >
+                      {narrow ? item.shortLabel : item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="card-head">
                 <h2>
                   {indicator.short_name ?? indicator.name} <span className="muted">· {currentYear ?? ''}</span>
@@ -531,9 +550,9 @@ export default function ExplorePage() {
                 </span>
               </div>
               {mapQuery.isLoading && !mapData ? (
-                <ChartSkeleton height={narrow ? 420 : 520} />
+                <ChartSkeleton height={narrow ? 300 : 520} />
               ) : (
-                <Suspense fallback={<ChartSkeleton height={narrow ? 420 : 520} />}>
+                <Suspense fallback={<ChartSkeleton height={narrow ? 300 : 520} />}>
                   {mapData ? (
                     <MapChart
                       values={mapData.values}
@@ -544,7 +563,9 @@ export default function ExplorePage() {
                       year={mapData.year}
                       scale={scale}
                       sourceName={indicator.source.name}
-                      height={narrow ? 420 : 520}
+                      region={region}
+                      compact={narrow}
+                      height={narrow ? 300 : 520}
                       onSelectCountry={(iso3) => navigate(`/country/${iso3}`)}
                     />
                   ) : null}
@@ -560,8 +581,9 @@ export default function ExplorePage() {
                 />
               ) : null}
               <p className="chart-note muted">
-                Grey land = no data for the selected year. Small states may not be drawn at this map scale; use the
-                table.<span className="no-print"> Click a country to open its profile.</span>
+                Grey land = no data for the selected year. Drag to move. Zoom out stops at the first view. Pick a map
+                region above to focus on that part of the world over time. Small states may not be drawn at this map
+                scale; use the table.<span className="no-print"> Click a country to open its profile.</span>
               </p>
               <details className="glossary">
                 <summary>What the words on this graph mean</summary>
@@ -600,6 +622,13 @@ export default function ExplorePage() {
                     <dd>
                       Equal steps in colour show equal percentage changes. Use it when values span a wide range. It
                       needs positive values only.
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Map region</dt>
+                    <dd>
+                      Pick a continent to lock the map to that region. Play and the year slider still show the region
+                      over time. Drag to move inside the region. Zoom out stops at the region view.
                     </dd>
                   </div>
                   <div>

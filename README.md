@@ -85,7 +85,7 @@ And because trust matters, every number keeps its source and license attached. G
 | 🧭 Help people compare fairly | Side-by-side country comparison, region/income group medians |
 | 🛡️ Keep data honest | Catalogue declares units and valid bounds; validation must pass (0 failures) on every sync |
 | 📚 Be reusable by everyone | Free REST API + CSV/JSON/XLSX/Parquet downloads, always with license |
-| ⚡ Feel instant, even on phones | Deferred charts, gzip + immutable caching, 110 m map geometry, ref-based pan/zoom |
+| ⚡ Feel instant, even on phones | Deferred charts, gzip + immutable caching, 50 m labelled map geometry, ref-based drag/zoom |
 | 🆓 Cost nothing to run | Free-tier deployment: Cloudflare Workers + Render + Backblaze B2 (see [DEPLOY.md](DEPLOY.md)) |
 
 **Non-goals:** forecasting, causal claims, or replacing official statistics. WorldLens *presents* open data clearly; the sources remain the World Bank and Our World in Data.
@@ -96,7 +96,7 @@ And because trust matters, every number keeps its source and license attached. G
 - **Hero** with the WorldLens logo and the site's motive in one line.
 - **Indicator picker** (below the hero): searchable dropdown with all 105 indicators grouped by topic, keyboard navigation, and popular quick-picks — GDP per capita, Population, CO₂ per capita, Renewables share, Inflation.
 - **Play controls**: press Play and the year slider animates; drag to scrub any year. Linear/log scale toggle for skewed data.
-- **World map**: drag to pan, scroll/pinch to zoom, tap a country for its numbers; zoom buttons (+ / − / ⌂).
+- **World map**: HD 50 m outlines with readable country and ocean labels; drag to move, use + / − to zoom (zoom-out stops at the first view); pick a region map (World, Africa, Asia, Europe, North America, South America, Oceania) to see that region over time; tap a country for its numbers.
 - **Top 10 economies** bars and a full **rankings table** (with change vs last year).
 - **Trend chart**: picked countries vs the world median over time.
 - **Numbers guide**: a plain-English explainer of K, M, B, US$, intl. $ (PPP), %, per capita, TWh, t CO₂, CPI… so no symbol is a mystery.
@@ -120,7 +120,7 @@ And because trust matters, every number keeps its source and license attached. G
 
 1. **Choose an indicator** — click the picker under the hero, type to search (e.g. "electricity", "poverty"), arrow keys + Enter, or tap a Popular chip.
 2. **Press Play** — watch the map animate through the years; pause and drag the year slider to scrub.
-3. **Explore the map** — scroll to zoom, drag to pan, **click any country** to see its value, rank and neighbours.
+3. **Explore the map** — drag to move, use + and − to zoom, pick a region map, then **click any country** to see its value, rank and neighbours.
 4. **Read with context** — switch Linear/Log if one country dwarfs the rest; open the **numbers guide** if a symbol ($K, PPP, t CO₂…) is unfamiliar.
 5. **Go deeper** — scroll to Top 10 + rankings for the leaderboard, the trend chart for the long view, then jump to **Compare** or a **country profile**.
 6. **Take the data** — Data library → pick indicators/countries → download CSV/JSON/XLSX/Parquet with license attached.
@@ -199,7 +199,9 @@ Flow of one request: `ExplorePage → client.ts → GET /api/v1/map/{id} → rou
 | `components/Layout.tsx` | Glass nav-card header + gradient footer, active-page pills |
 | `components/SearchBox.tsx` · `ExportPanel.tsx` · `Attribution.tsx` · `Status.tsx` | Header search · chart export · license notes · loading/error states |
 | `api/client.ts` | Typed API client; production API base comes from `site.config.json` (dev uses the Vite proxy) |
-| `lib/theme.ts` · `theme-context.tsx` · `format.ts` · `hooks.ts` · `defer.ts` | Chart theme/dark-neon tokens · K/M/B formatting · URL state · deferred below-fold loading |
+| `components/Icons.tsx` | Shared inline SVG icons (theme, play/pause, map zoom, footer links) |
+| `lib/mapRegions.ts` · `mapGeo.ts` | Fixed region map views · country label anchors and sizes from the 50 m geometry |
+| `lib/theme.ts` · `theme-context.tsx` · `format.ts` · `hooks.ts` · `defer.ts` | Chart and map colours/dark-neon tokens · K/M/B formatting · URL state · deferred below-fold loading |
 
 ### Backend — `backend/app/`
 | File | Role |

@@ -3484,3 +3484,134 @@ a:focus-visible {
 @media print {
   .card, .explore-hero-cool, .topbar, .brand-mark, .pill, .btn, .seg-btn, .quick-chip { box-shadow: none !important; }
 }
+
+/* ============================================================
+   HD map: clear labels, region maps, visible controls and icons
+   ============================================================ */
+
+/* Country and ocean labels get a halo, like a printed political map. */
+.map-wrap .js-plotly-plot .scattergeolayer text,
+.map-wrap .js-plotly-plot .scatterlayer text {
+  paint-order: stroke fill;
+  stroke: var(--map-label-halo, #ffffff);
+  stroke-width: 2.8px;
+  stroke-linejoin: round;
+  font-weight: 650;
+  pointer-events: none;
+}
+.map-card .chart-note { font-size: 0.86rem; line-height: 1.55; }
+
+/* Region map chips */
+.map-region-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+.map-region-label {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.map-region-chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.region-chip {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+.region-chip:hover:not(.active) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.region-chip:active { transform: translateY(1px); }
+.region-chip.active {
+  background: var(--gradient-primary);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 0 14px var(--neon-cyan), inset 0 0 6px rgba(255, 255, 255, 0.18);
+}
+[data-theme='dark'] .region-chip.active { color: #ffffff; }
+:root:not([data-theme='dark']) .region-chip.active {
+  background: linear-gradient(135deg, #00689f 0%, #0b8fc4 100%);
+  color: #ffffff;
+}
+
+/* Map zoom controls: always visible, crisp SVG icons, bigger tap targets. */
+.map-zoom-controls { top: 10px; right: 10px; gap: 6px; opacity: 1; }
+.map-zoom-btn {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--accent-strong);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2);
+  opacity: 1;
+}
+.map-zoom-btn svg { display: block; pointer-events: none; }
+[data-theme='dark'] .map-zoom-btn {
+  background: rgba(13, 24, 52, 0.94);
+  color: #7dd3fc;
+  border-color: rgba(125, 211, 252, 0.5);
+}
+.map-zoom-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+[data-theme='dark'] .map-zoom-btn:hover { background: rgba(56, 189, 248, 0.22); }
+
+/* Shared inline icons */
+.icon { flex: none; display: block; }
+.icon-btn svg { display: block; }
+.dropdown-check { display: inline-flex; align-items: center; }
+.footer-col .footer-nav-link { display: flex; align-items: center; gap: 8px; }
+.footer-col .footer-nav-link .icon { opacity: 0.9; }
+.h2-with-icon { display: inline-flex; align-items: center; gap: 8px; }
+.h2-with-icon svg { color: var(--accent); flex: none; }
+.play-icon svg { display: block; }
+
+@media (max-width: 760px) {
+  .map-region-row { align-items: flex-start; gap: 6px; }
+  .map-region-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    padding-bottom: 3px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .map-region-chips::-webkit-scrollbar { display: none; }
+  .region-chip { flex: none; min-height: 38px; padding: 7px 13px; font-size: 0.84rem; }
+  .map-zoom-controls { top: auto; bottom: 12px; right: 12px; flex-direction: row; gap: 8px; opacity: 1; }
+  .map-zoom-btn { width: 42px; height: 42px; border-radius: 12px; }
+}
+@media (max-width: 420px) {
+  .map-zoom-controls { bottom: 10px; right: 10px; gap: 6px; }
+  .map-zoom-btn { width: 40px; height: 40px; }
+}
+@media print {
+  .map-region-row { display: none !important; }
+}
+
+/* The map handles its own drag pan, so touch drags move the map instead of scrolling the page. */
+.map-wrap,
+.map-wrap .js-plotly-plot,
+.map-wrap .plotly,
+.map-wrap svg.main-svg {
+  touch-action: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+}

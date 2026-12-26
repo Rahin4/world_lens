@@ -2,6 +2,7 @@
 import { Link, NavLink } from 'react-router-dom';
 import { SearchBox } from './SearchBox';
 import { Logo } from './Logo';
+import { CompareIcon, LibraryIcon, MailIcon, MapIcon, MoonIcon, SourcesIcon, SunIcon } from './Icons';
 import { useTheme } from '../lib/theme-context';
 import { API_BASE, apiUrl } from '../api/client';
 
@@ -62,7 +63,7 @@ export function Layout({ children }: { children: ReactNode }) {
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
               title={isDark ? 'Light theme' : 'Dark theme'}
             >
-              {isDark ? '\u2600' : '\u263e'}
+              {isDark ? <SunIcon size={18} /> : <MoonIcon size={18} />}
             </button>
           </div>
         </div>
@@ -89,11 +90,11 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <nav className="footer-col" aria-label="Explore WorldLens">
             <h3>Explore</h3>
-            <NavLink to="/" end className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>🗪 Map &amp; trends</NavLink>
-            <NavLink to="/compare" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>📊 Compare countries</NavLink>
-            <NavLink to="/library" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>🗂 Data library</NavLink>
-            <NavLink to="/sources" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>📚 Sources &amp; about</NavLink>
-            <NavLink to="/contact" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}>✉ Contact</NavLink>
+            <NavLink to="/" end className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><MapIcon size={16} /> Map &amp; trends</NavLink>
+            <NavLink to="/compare" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><CompareIcon size={16} /> Compare countries</NavLink>
+            <NavLink to="/library" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><LibraryIcon size={16} /> Data library</NavLink>
+            <NavLink to="/sources" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><SourcesIcon size={16} /> Sources &amp; about</NavLink>
+            <NavLink to="/contact" className={({ isActive }) => (isActive ? 'footer-nav-link active' : 'footer-nav-link')}><MailIcon size={16} /> Contact</NavLink>
           </nav>
           <div className="footer-col">
             <h3>Data &amp; developers</h3>
