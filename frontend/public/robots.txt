@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://worldlens.pages.dev/sitemap.xml
+Sitemap: https://worldlens-37m.pages.dev/sitemap.xml

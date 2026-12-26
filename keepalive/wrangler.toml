@@ -1,0 +1,9 @@
+name = "worldlens-keepalive"
+main = "worker.js"
+compatibility_date = "2026-12-17"
+workers_dev = false
+
+# Every 10 minutes is under Render's 15-minute idle limit, so the free backend
+# stays awake and visitors do not wait for a 30-60 s cold start.
+[triggers]
+crons = ["*/10 * * * *"]

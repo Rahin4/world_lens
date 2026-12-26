@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import gzip
 import os
+import threading
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -17,9 +18,12 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from app.api import routes as api_routes
 from app.api.routes import router as api_router
 from app.bootstrap import ensure_warehouse
-from app.config import REPO_ROOT
+from app.catalogue import load_catalogue
+from app.config import REPO_ROOT, load_settings
+from app.pipeline import warehouse as wh
 
 # Download the warehouse on first boot of a fresh deploy before serving requests.
 ensure_warehouse()
@@ -87,17 +91,25 @@ def _cors_origins() -> list[str]:
     origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        "https://worldlens.pages.dev",
-        "https://world-lens.rahin4464.workers.dev",
+        # Live Cloudflare Pages project "worldlens" (the clean name is taken by
+        # another account, so Cloudflare added the -37m suffix).
+        "https://worldlens-37m.pages.dev",
+        # Cloudflare Workers deployment (backup).
+        "https://world-lens.neede.workers.dev",
     ]
     extra = os.environ.get("WORLDLENS_CORS_ORIGINS", "")
     origins += [o.strip() for o in extra.split(",") if o.strip()]
     return origins
 
 
+# Preview deployments of the Pages project, e.g. https://7c82cf05.worldlens-37m.pages.dev
+CORS_ORIGIN_REGEX = r"https://([a-z0-9-]+\.)?worldlens-37m\.pages\.dev"
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins(),
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_methods=["GET"],
     allow_headers=["*"],
 )
@@ -163,3 +175,25 @@ def _mount_frontend() -> None:
 
 
 _mount_frontend()
+
+
+def _warm_catalogue_cache() -> None:
+    """Fill the catalogue cache in the background so the first visitor is fast."""
+
+    def run() -> None:
+        try:
+            settings = load_settings()
+            catalogue = load_catalogue(settings.catalogue_path)
+            con = wh.connect(settings.warehouse_path, read_only=True)
+            try:
+                api_routes.catalog_payload(con, catalogue, settings.warehouse_path)
+            finally:
+                con.close()
+        except Exception:
+            # Best effort: the route computes the answer itself when the cache is empty.
+            pass
+
+    threading.Thread(target=run, name="warm-catalogue-cache", daemon=True).start()
+
+
+_warm_catalogue_cache()

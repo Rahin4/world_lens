@@ -1,11 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "worldlens",
+  "name": "world-lens",
   "compatibility_date": "2026-12-17",
   "vars": {
     "VITE_API_BASE_URL": "https://world-lens.onrender.com"
   },
-  // Cloudflare Pages (recommended clean URL https://worldlens.pages.dev) is
+  // Cloudflare Pages (recommended clean URL https://worldlens-37m.pages.dev) is
   // configured in the dashboard, not via this file: create a Pages project
   // named "worldlens", root directory "frontend", build "npm run build:cf",
   // output "dist". This Workers config stays as the backup deployment.

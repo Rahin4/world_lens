@@ -46,6 +46,31 @@ def _split(raw: str | None) -> list[str]:
     return result
 
 
+# The catalogue answer scans the whole observation table (~1.5 s on the free
+# Render instance). The warehouse is read-only between data refreshes, so the
+# JSON-ready answer is kept per warehouse file version. A refreshed warehouse
+# has a new modification time, so the cache is rebuilt on the next request.
+_catalog_cache: dict[tuple[str, int, str | None], dict[str, Any]] = {}
+
+
+def catalog_payload(
+    con: duckdb.DuckDBPyConnection,
+    catalogue: Catalogue,
+    warehouse: Path,
+    *,
+    topic: str | None = None,
+) -> dict[str, Any]:
+    """Catalogue JSON for one topic (None = all), cached per warehouse file version."""
+    key = (str(warehouse), warehouse.stat().st_mtime_ns, topic)
+    cached = _catalog_cache.get(key)
+    if cached is None:
+        cached = queries.list_indicators(con, catalogue, topic=topic)
+        for old in [k for k in _catalog_cache if k[0] == key[0] and k != key]:
+            _catalog_cache.pop(old, None)
+        _catalog_cache[key] = cached
+    return cached
+
+
 # --------------------------------------------------------------------------- #
 # Catalog
 # --------------------------------------------------------------------------- #
@@ -57,9 +82,10 @@ def catalog_indicators(
     topic: str | None = Query(None),
     con: duckdb.DuckDBPyConnection = Depends(get_con),
     catalogue: Catalogue = Depends(get_catalogue),
+    warehouse: Path = Depends(get_warehouse_path),
 ) -> dict[str, Any]:
     response.headers["Cache-Control"] = DATA_CACHE_CONTROL
-    return queries.list_indicators(con, catalogue, topic=topic)
+    return catalog_payload(con, catalogue, warehouse, topic=topic)
 
 
 @router.get("/catalog/countries")

@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://world-lens.rahin4464.workers.dev/"><img src="https://img.shields.io/badge/Live%20site-world--lens.rahin4464.workers.dev-blue?style=for-the-badge" alt="Live site"/></a>
+  <a href="https://worldlens-37m.pages.dev/"><img src="https://img.shields.io/badge/Live%20site-worldlens--37m.pages.dev-blue?style=for-the-badge" alt="Live site"/></a>
   <a href="#-data-sources--licenses"><img src="https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey?style=for-the-badge" alt="CC BY 4.0"/></a>
   <a href="#-quick-start"><img src="https://img.shields.io/badge/Run%20locally-2-minutes-success?style=for-the-badge" alt="Quick start"/></a>
 </p>
@@ -155,7 +155,7 @@ Every indicator declares its **unit, valid range and coverage** in [`backend/cat
 | Warehouse | **DuckDB** (embedded, read-only at runtime) | 876k observations in one 91 MB file; zero-ops analytics SQL |
 | Pipeline | **httpx** fetchers + validation | World Bank WDI API + OWID Grapher CSVs, bounds/coverage checks |
 | Catalogue | **YAML** (`catalogue.yaml`) | Human-readable contract: indicator id → upstream code, unit, bounds |
-| Deploy | **Cloudflare Workers + Render + Backblaze B2** (free tier) | [Live site](https://world-lens.rahin4464.workers.dev/) · [API](https://world-lens.onrender.com/api/health) · [DEPLOY.md](DEPLOY.md); Docker image also included |
+| Deploy | **Cloudflare Workers + Render + Backblaze B2** (free tier) | [Live site](https://worldlens-37m.pages.dev/) · [API](https://world-lens.onrender.com/api/health) · [DEPLOY.md](DEPLOY.md); Docker image also included |
 
 ## 🏗️ Architecture
 
@@ -236,7 +236,7 @@ All data is **open data under CC BY 4.0** — free to use with attribution.
 | **Our World in Data — Energy** | Energy consumption/production, electricity mix, renewables | [Dataset (GitHub)](https://github.com/owid/energy-data) · [Licenses](https://docs.owid.io/projects/etl/licenses/) |
 | **Our World in Data — CO₂ & GHG Emissions** | CO₂ (incl. land-use), methane, total GHG, temperature change | [Dataset (GitHub)](https://github.com/owid/co2-data) · [Licenses](https://docs.owid.io/projects/etl/licenses/) |
 
-Underlying upstream credits: Energy Institute Statistical Review of World Energy, Ember, Global Carbon Project. Every download and chart carries its source + license; see the in-app [Sources page](https://world-lens.rahin4464.workers.dev/sources).
+Underlying upstream credits: Energy Institute Statistical Review of World Energy, Ember, Global Carbon Project. Every download and chart carries its source + license; see the in-app [Sources page](https://worldlens-37m.pages.dev/sources).
 
 ## 🚀 Quick start
 
@@ -261,7 +261,7 @@ Or open `http://127.0.0.1:8000` — FastAPI serves the built frontend + API on o
 
 ## ☁️ Deploy for free
 
-Live deployment: **site** <https://world-lens.rahin4464.workers.dev/> · **API** <https://world-lens.onrender.com> (`/api/health`).
+Live deployment: **site** <https://worldlens-37m.pages.dev/> · **API** <https://world-lens.onrender.com> (`/api/health`).
 
 Full checklist in [**DEPLOY.md**](DEPLOY.md):
 
@@ -287,7 +287,7 @@ Validation gate: every sync ends with `app.pipeline validate` — bounds, covera
 
 Issues and PRs welcome on [GitHub](https://github.com/Rahin4/world_lens). To add an indicator: add it to `catalogue.yaml` (upstream code, unit, bounds), run `python -m app.pipeline sync`, then `validate` — the catalogue is the contract.
 
-**Cite WorldLens as:** *WorldLens — open economic, energy, climate, health and poverty data from the World Bank (WDI) and Our World in Data, CC BY 4.0. <https://world-lens.rahin4464.workers.dev/>*
+**Cite WorldLens as:** *WorldLens — open economic, energy, climate, health and poverty data from the World Bank (WDI) and Our World in Data, CC BY 4.0. <https://worldlens-37m.pages.dev/>*
 
 ## ❓ FAQ
 

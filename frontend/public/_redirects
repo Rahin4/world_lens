@@ -1,1 +1,11 @@
-/*    /index.html   200
+# Client-side routes for Cloudflare Pages: serve the app shell (/) with status 200.
+# Workers static assets use the SPA fallback in wrangler.jsonc instead. The
+# destination is "/" (not /index.html): Workers rejects /index.html rewrites as
+# an infinite loop ("Infinite loop detected in this rule").
+/explore    /   200
+/explore/*  /   200
+/country/*  /   200
+/compare    /   200
+/library    /   200
+/sources    /   200
+/contact    /   200
