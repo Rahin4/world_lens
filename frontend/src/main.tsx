@@ -51,6 +51,15 @@ function prefetchExploreFirstScreen() {
 
 prefetchExploreFirstScreen();
 
+// Warm the map geometry in idle time (Explore only) so the map paints
+// immediately when it mounts, instead of after a 1.4 MB fetch + parse.
+if (window.location.pathname === '/' || window.location.pathname.startsWith('/explore')) {
+  const idleApi = window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+  const warm = () => { void import('./components/MapChart').then((mod) => mod.preloadGeometry()).catch(() => undefined); };
+  if (typeof idleApi.requestIdleCallback === 'function') idleApi.requestIdleCallback(warm, { timeout: 2500 });
+  else window.setTimeout(warm, 1200);
+}
+
 // Offline-friendly API cache: repeat visits paint instantly from the
 // service-worker cache and refresh data in the background.
 // Stale-bundle recovery: if a cached old build fails to load a chunk

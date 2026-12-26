@@ -11,6 +11,7 @@ import {
   type MapResponse,
 } from '../api/client';
 import { parseList, useMediaQuery, useQueryState } from '../lib/hooks';
+import { NearViewport } from '../lib/defer';
 import { axisTitle, formatValue } from '../lib/format';
 import { SERIES_COLORS, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
@@ -488,7 +489,7 @@ export default function ComparePage() {
                 Index to 100 at first common year
               </label>
             </div>
-            <Suspense fallback={<ChartSkeleton height={420} />}>
+            <NearViewport height={420}><Suspense fallback={<ChartSkeleton height={420} />}>
               <LineChart
                 series={line.series}
                 unit={metaA?.unit ?? ''}
@@ -501,7 +502,7 @@ export default function ComparePage() {
                   if (match) navigate(`/country/${match.iso3}`);
                 }}
               />
-            </Suspense>
+            </Suspense></NearViewport>
             <ChartExport
               item={{ targetId: 'compare-line', bundle: 'cartesian', filename: `worldlens-compare-${indicatorA}-trend` }}
             />
@@ -551,9 +552,10 @@ export default function ComparePage() {
                 <div>
                   <h3 className="chart-subtitle">Median in {groupData.year}</h3>
                   <div id="compare-group-bars">
-                    <Suspense fallback={<ChartSkeleton height={groupBarHeight} />}>
+                    <NearViewport height={groupBarHeight}><Suspense fallback={<ChartSkeleton height={groupBarHeight} />}>
                       <BarChart items={groupBars} format={formatA} height={groupBarHeight} compact={narrow} />
                     </Suspense>
+                    </NearViewport>
                     <ChartExport
                       item={{
                         targetId: 'compare-group-bars',
@@ -566,7 +568,7 @@ export default function ComparePage() {
                 <div>
                   <h3 className="chart-subtitle">Median over time</h3>
                   <div id="compare-group-lines">
-                    <Suspense fallback={<ChartSkeleton height={narrow ? 320 : 340} />}>
+                    <NearViewport height={narrow ? 320 : 340}><Suspense fallback={<ChartSkeleton height={narrow ? 320 : 340} />}>
                       <LineChart
                         series={groupLines}
                         unit={unitA}
@@ -576,6 +578,7 @@ export default function ComparePage() {
                         yTitle={axisTitle(unitA)}
                       />
                     </Suspense>
+                    </NearViewport>
                     <ChartExport
                       item={{
                         targetId: 'compare-group-lines',
@@ -621,7 +624,7 @@ export default function ComparePage() {
                 }}
               />
             ) : (
-              <Suspense fallback={<ChartSkeleton height={narrow ? 340 : 460} />}>
+              <NearViewport height={narrow ? 340 : 460}><Suspense fallback={<ChartSkeleton height={narrow ? 340 : 460} />}>
                 <ScatterChart
                   points={scatter.points}
                   xLabel={metaA?.short_name ?? metaA?.name ?? indicatorA}
@@ -637,7 +640,7 @@ export default function ComparePage() {
                   height={narrow ? 340 : 460}
                   onSelectCountry={(iso3) => navigate(`/country/${iso3}`)}
                 />
-              </Suspense>
+              </Suspense></NearViewport>
             )}
             {!mapAQuery.isLoading && !mapBQuery.isLoading && !mapAQuery.isError && !mapBQuery.isError ? (
               <ChartExport
@@ -651,7 +654,7 @@ export default function ComparePage() {
             <p className="chart-note muted">
               Bubble area = population ({scatterYearLabel}). Dotted lines = medians of the {scatter.points.length}{' '}
               economies with values for both indicators.
-              <span className="no-print"> Click a bubble to open the country profile.</span>
+              <span className="no-print"> Single-click to select a bubble. Double-click or double-tap to open the country profile.</span>
             </p>
             {quadrants.length > 0 ? (
               <div className="quadrant-wrap">
@@ -689,7 +692,7 @@ export default function ComparePage() {
                 Not enough years of data to show a change for the selected countries.
               </p>
             ) : (
-              <Suspense fallback={<ChartSkeleton height={growthBarHeight} />}>
+              <NearViewport height={growthBarHeight}><Suspense fallback={<ChartSkeleton height={growthBarHeight} />}>
                 <BarChart
                   items={growthBars}
                   format={signedPct}
@@ -698,7 +701,7 @@ export default function ComparePage() {
                   xTitle="Change (%)"
                   onSelect={(iso3) => navigate(`/country/${iso3}`)}
                 />
-              </Suspense>
+              </Suspense></NearViewport>
             )}
             {growthBars.length > 0 ? (
               <ChartExport
@@ -725,7 +728,7 @@ export default function ComparePage() {
                 <span className="muted">· {compareMetaA?.target_year ?? scatterYearLabel}</span>
               </h2>
             </div>
-            <Suspense fallback={<ChartSkeleton height={countryBarHeight} />}>
+            <NearViewport height={countryBarHeight}><Suspense fallback={<ChartSkeleton height={countryBarHeight} />}>
               <BarChart
                 items={countryBars}
                 format={formatA}
@@ -733,7 +736,7 @@ export default function ComparePage() {
                 compact={narrow}
                 onSelect={(iso3) => navigate(`/country/${iso3}`)}
               />
-            </Suspense>
+            </Suspense></NearViewport>
             <ChartExport
               item={{
                 targetId: 'compare-country-bars',

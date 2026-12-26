@@ -47,6 +47,11 @@ function unproject(x: number, y: number): [number, number] {
   return [((x / k) * 180) / Math.PI, (phi * 180) / Math.PI];
 }
 let geomPromise: Promise<CountryGeom[]> | null = null;
+/** Warm the geometry cache (fetch + Path2D build) during idle time so the
+ *  first map paint never waits on the 1.4 MB download. Safe to call repeatedly. */
+export function preloadGeometry(): void {
+  void loadGeometry().catch(() => undefined);
+}
 function loadGeometry(): Promise<CountryGeom[]> {
   if (!geomPromise) {
     geomPromise = fetch('/geo/countries-50m.json', { credentials: 'same-origin' })

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createElement } from 'react';
 
 /**
  * Reveal-timing helpers so heavy charts below the fold do not compete with
@@ -61,4 +62,23 @@ export function useIdleReady(delayMs = 600) {
     };
   }, [delayMs]);
   return ready;
+}
+
+
+/** Render children only once the wrapper nears the viewport (default 800px ahead).
+ *  Until then shows the fallback (defaults to an empty box of the given height).
+ *  Use around heavy/lazy chart mounts so their chunks are not fetched or parsed
+ *  until the user actually approaches them. No JSX: this file is .ts. */
+export function NearViewport({ height = 300, margin = '800px', children, fallback }: {
+  height?: number;
+  margin?: string;
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
+  const { ref, near } = useNearViewport<HTMLDivElement>(margin);
+  return createElement(
+    'div',
+    { ref },
+    near ? children : (fallback ?? createElement('div', { style: { height }, 'aria-hidden': true })),
+  );
 }

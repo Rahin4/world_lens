@@ -14,7 +14,7 @@ import {
 import { parseList, useMediaQuery, useQueryState } from '../lib/hooks';
 import { formatValue, topicLabel } from '../lib/format';
 import { SERIES_COLORS, chartTheme } from '../lib/theme';
-import { useIdleReady, useNearViewport } from '../lib/defer';
+import { NearViewport, useIdleReady, useNearViewport } from '../lib/defer';
 import { useTheme } from '../lib/theme-context';
 import { Attribution } from '../components/Attribution';
 import { Logo, LogoMark } from '../components/Logo';
@@ -245,12 +245,12 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
               <div className="overview-chart-card">
                 <h3>Median trend — {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : 'selected indicator'}</h3>
                 <p className="muted">One clean axis at a time. Click a stat card above to switch the indicator here.</p>
-                <Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} selectedId={activeSeriesId} compact={narrow} height={narrow ? 240 : 280} /></Suspense>
+                <NearViewport height={narrow ? 240 : 280}><Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} selectedId={activeSeriesId} compact={narrow} height={narrow ? 240 : 280} /></Suspense></NearViewport>
               </div>
               <div className="overview-chart-card">
                 <h3>Growth since the first year (indexed)</h3>
                 <p className="muted">First year = 100 for every indicator, so growth rates compare fairly.</p>
-                <Suspense fallback={<ChartSkeleton height={260} />}><OverviewGrowthChart series={indexedSeries} unit="index (first year = 100)" decimals={0} height={narrow ? 240 : 280} compact={narrow} yTitle="Index" /></Suspense>
+                <NearViewport height={narrow ? 240 : 280}><Suspense fallback={<ChartSkeleton height={260} />}><OverviewGrowthChart series={indexedSeries} unit="index (first year = 100)" decimals={0} height={narrow ? 240 : 280} compact={narrow} yTitle="Index" /></Suspense></NearViewport>
               </div>
             </div>
 
@@ -258,9 +258,9 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
               <h3>Top 10 today — {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : ''} ({activeMapQuery.data?.year ?? ''})</h3>
               <p className="muted">Single-click to select a bar. Double-click or double-tap it to open the country profile.</p>
               {activeMeta && topValues.length ? (
-                <Suspense fallback={<ChartSkeleton height={300} />}>
+                <NearViewport height={300}><Suspense fallback={<ChartSkeleton height={300} />}>
                   <BarChart items={topValues.map((v, i) => ({ id: v.iso3, label: v.iso3, value: v.value, color: SERIES_COLORS[i % SERIES_COLORS.length], note: 'Rank #' + v.rank }))} format={(value) => formatValue(value, activeMeta.unit, activeMeta.decimals)} xTitle={activeMeta.unit} height={narrow ? 280 : 300} compact={narrow} onSelect={(iso3) => navigate(`/country/${iso3}`)} />
-                </Suspense>
+                </Suspense></NearViewport>
               ) : (<p className="muted">Ranking loads with the map data…</p>)}
             </div>
 
@@ -268,9 +268,9 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
               <h3>Biggest movers — change since the first recorded year</h3>
               <p className="muted">Percent change of the median country, green = up, red = down. Click a stat card above to switch the indicator here.</p>
               {changeItems.length ? (
-                <Suspense fallback={<ChartSkeleton height={240} />}>
+                <NearViewport height={240}><Suspense fallback={<ChartSkeleton height={240} />}>
                   <BarChart items={changeItems} format={(value) => (value >= 0 ? '+' : '') + value.toFixed(1) + '%'} xTitle="Percent change since first year" height={narrow ? 220 : 250} compact={narrow} onSelect={(id) => { setActiveId(id); onJumpToIndicator?.(id); }} />
-                </Suspense>
+                </Suspense></NearViewport>
               ) : (<p className="muted">Change data loads with the medians above…</p>)}
             </div>
 
