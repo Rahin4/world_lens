@@ -3221,3 +3221,73 @@ body {
 .hero-brand-icon .logo-tile{width:52px;height:52px;border-radius:16px}
 .hero-globe-core{font-size:0;line-height:0;color:transparent;text-shadow:none}
 .hero-globe-core .logo-mark-svg{width:120px;height:120px;filter:drop-shadow(0 0 28px rgba(45,212,191,.55))}
+
+
+/* ---------- Open dropdown panels stay above every card on the page ---------- */
+/* Cards create their own stacking context, so a panel inside an earlier card used
+   to paint under the next card. Lift the card that holds an open dropdown. */
+.card:has(.dropdown.open) { position: relative; z-index: 70; }
+.topbar { z-index: 80; }
+
+/* ---------- Map card: picker + Play inside the map, ranked basis, mobile redesign ---------- */
+/* The map card owns the indicator picker and the year controls. It paints above
+   the cards that follow, so the open indicator list is never covered. */
+.map-card { position: relative; z-index: 40; isolation: isolate; contain: layout style; }
+.map-card .dropdown-panel { width: 100%; min-width: 0; max-width: min(480px, 100%); z-index: 1000; }
+.hide-sm { display: inline; }
+.map-toolbar { display: flex; flex-wrap: wrap; gap: 12px 16px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.map-picker { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.map-picker-label { font-size: 0.76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.map-picker .dropdown { width: 100%; }
+.map-picker .dropdown-trigger { width: 100%; min-height: 46px; padding: 10px 16px; border-radius: 12px; font-size: 1rem; font-weight: 700; }
+.map-picker .indicator-quick-row { margin-top: 0; }
+.map-picker-note { margin: 0; line-height: 1.45; }
+.map-play { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.map-play .play-btn { flex: 0 0 auto; min-width: 96px; min-height: 44px; }
+.map-play .year-slider { flex: 1 1 240px; min-width: 0; }
+.map-play .scale-control { flex: 0 0 auto; }
+.map-play .scale-control .seg-btn { min-height: 38px; }
+
+/* Ranked economies: basis note and a bar chart that does not move or zoom on touch */
+.rank-basis { margin: 0 0 8px; font-size: 0.86rem; color: var(--muted); line-height: 1.45; }
+.rank-basis strong { color: var(--text); }
+.bars-chart, .bars-chart .plotly, .bars-chart svg.main-svg { touch-action: pan-y; }
+.bars-chart { -webkit-user-select: none; user-select: none; }
+
+@media (max-width: 760px) {
+  /* Compact Explore hero so the map card starts high on the phone screen */
+  .explore-hero-cool { padding: 16px; border-radius: 18px; gap: 0; }
+  .explore-hero .hero-brand { display: none; }
+  .explore-hero-eyebrow { font-size: 0.7rem; margin-bottom: 4px; }
+  .explore-hero h1 { font-size: 1.5rem; line-height: 1.12; margin-bottom: 0; }
+  .explore-hero-lede, .explore-hero-live { display: none; }
+
+  /* Map card toolbar: picker on top, Play + year slider in one row, colour scale below */
+  .map-card { padding: 12px; }
+  .map-toolbar { gap: 10px; padding-bottom: 10px; margin-bottom: 10px; }
+  .map-picker-label { font-size: 0.72rem; }
+  .map-picker .dropdown-trigger { min-height: 48px; padding: 10px 14px; font-size: 1rem; }
+  .map-picker-note { display: none; }
+  .map-play { gap: 10px; }
+  .map-play .play-btn { width: auto; flex: 0 0 auto; min-width: 88px; min-height: 48px; padding: 10px 14px; font-size: 0.95rem; }
+  .map-play .year-slider { flex: 1 1 130px; }
+  .map-play .year-value { font-size: 1.25rem; }
+  .map-play .year-readout .muted { font-size: 0.78rem; }
+  .map-play .scale-control { flex: 1 1 100%; gap: 8px; }
+  .map-play .scale-control .seg-btn { flex: 1 1 0; min-height: 40px; }
+  .map-card .card-head h2 { font-size: 0.98rem; }
+  .map-card .card-head .pill { display: none; }
+  .hide-sm { display: none; }
+
+  /* Touch-friendly export chips and ranking controls */
+  .export-chip { min-height: 40px; padding: 8px 14px; font-size: 0.84rem; }
+  .rank-basis { font-size: 0.82rem; }
+}
+@media (max-width: 420px) {
+  .explore-hero-cool { padding: 14px; }
+  .explore-hero h1 { font-size: 1.38rem; }
+  .map-card { padding: 10px; }
+}
+@media print {
+  .map-toolbar { display: none !important; }
+}

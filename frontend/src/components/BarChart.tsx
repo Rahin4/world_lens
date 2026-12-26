@@ -52,14 +52,17 @@ export default function BarChart({ items, format, height = 320, xTitle, compact 
       font: { family: 'inherit', color: t.text, size: 12 },
       showlegend: false,
       bargap: 0.3,
+      // Rows are read-only: a touch or drag must not move or zoom the bars.
+      dragmode: false as const,
       xaxis: {
         title: { text: xTitle ?? '', font: { size: 11 } },
         gridcolor: t.grid,
         zeroline: false,
         linecolor: t.border,
         tickfont: { size: 11 },
+        fixedrange: true,
       },
-      yaxis: { tickfont: { size: compact ? 10 : 11 }, gridcolor: 'rgba(0,0,0,0)' },
+      yaxis: { tickfont: { size: compact ? 10 : 11 }, gridcolor: 'rgba(0,0,0,0)', fixedrange: true },
     };
     return { trace, layout };
   }, [ordered, format, height, xTitle, t, compact]);
@@ -73,16 +76,18 @@ export default function BarChart({ items, format, height = 320, xTitle, compact 
   }
 
   return (
-    <Plot
-      data={[figure.trace]}
-      layout={figure.layout}
-      config={PLOTLY_CONFIG}
-      style={{ width: '100%', height }}
-      useResizeHandler
-      onClick={(event: { points?: { pointIndex?: number }[] }) => {
-        const index = event?.points?.[0]?.pointIndex;
-        if (index != null && ordered[index]) onSelect?.(ordered[index].id);
-      }}
-    />
+    <div className="bars-chart">
+      <Plot
+        data={[figure.trace]}
+        layout={figure.layout}
+        config={{ ...PLOTLY_CONFIG, displayModeBar: false, scrollZoom: false }}
+        style={{ width: '100%', height }}
+        useResizeHandler
+        onClick={(event: { points?: { pointIndex?: number }[] }) => {
+          const index = event?.points?.[0]?.pointIndex;
+          if (index != null && ordered[index]) onSelect?.(ordered[index].id);
+        }}
+      />
+    </div>
   );
 }

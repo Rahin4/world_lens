@@ -55,8 +55,15 @@ export function Dropdown({
   }, [open]);
 
   useEffect(() => {
-    if (open && searchable) searchRef.current?.focus();
-    if (!open) setQuery('');
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    if (!searchable) return;
+    // On touch screens, do not focus the search field: the keyboard would open
+    // at once and cover the list. The user can tap the field to type.
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (!coarse) searchRef.current?.focus();
   }, [open, searchable]);
 
   const current = options.find((option) => option.value === value);

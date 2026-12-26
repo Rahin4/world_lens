@@ -139,12 +139,12 @@ export default function ExplorePage() {
 
   const catalog = catalogQuery.data;
   const indicator = catalog?.indicators.find((item) => item.id === indicatorId);
-  const validIndicator = Boolean(indicator);
 
+  // The map request starts with the page, in parallel with the catalogue request.
+  // An unknown indicator fails here too, but the page shows the catalogue error below.
   const mapQuery = useQuery({
     queryKey: ['map', indicatorId, yearParam ?? null],
     queryFn: () => apiGet<MapResponse>(`/map/${indicatorId}`, { year: yearParam }),
-    enabled: validIndicator,
     placeholderData: keepPreviousData,
     staleTime: MAP_STALE_MS,
   });
@@ -286,6 +286,105 @@ export default function ExplorePage() {
     );
   }
 
+  // Indicator picker and Play controls live inside the map card, so the map is
+  // the first thing on a phone screen after the hero.
+  const mapToolbar = (
+    <div className="map-toolbar no-print" id="explore-controls">
+      <div className="map-picker" id="explore-picker">
+        <span className="map-picker-label">Choose an indicator</span>
+        <IndicatorSelect
+          id="indicator-select"
+          label="Indicator"
+          indicators={catalog.indicators}
+          value={indicatorId}
+          onChange={changeIndicator}
+        />
+        <div className="indicator-quick-row" aria-label="Popular indicators">
+          <span className="muted small">Popular:</span>
+          {(['gdp_per_capita_usd', 'population', 'co2_per_capita', 'renewables_share_energy', 'inflation_cpi_pct'] as const).map((id) => {
+            const ind = catalog.indicators.find((item) => item.id === id);
+            return ind ? (
+              <button key={id} type="button" className={`quick-chip ${id === indicatorId ? 'active' : ''}`} onClick={() => changeIndicator(id)}>
+                {ind.short_name ?? ind.name}
+              </button>
+            ) : null;
+          })}
+        </div>
+        <p className="muted small map-picker-note">
+          {indicator.name} ({indicator.unit}) · {indicator.first_year ?? '—'}–{indicator.latest_year ?? '—'} · source: {indicator.source.name}
+        </p>
+      </div>
+      <div className="map-play">
+        <button
+          type="button"
+          className={`btn play-btn ${playing ? 'playing' : ''}`}
+          onClick={() => setPlaying((p) => !p)}
+          disabled={years.length < 2}
+          aria-pressed={playing}
+        >
+          <span className="play-icon" aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <div className="year-slider">
+          <div className="year-readout">
+            <span className="year-value" key={currentYear ?? 'none'}>
+              {currentYear ?? '—'}
+            </span>
+            {mapData ? (
+              <span className="muted">
+                {mapData.values.length} of {totalEconomies} economies have data
+                {indicator.latest_year ? <span className="hide-sm"> · data latest: {indicator.latest_year}</span> : null}
+              </span>
+            ) : null}
+          </div>
+          <label className="sr-only" htmlFor="year-slider">
+            Year
+          </label>
+          <input
+            id="year-slider"
+            type="range"
+            min={0}
+            max={Math.max(years.length - 1, 0)}
+            step={1}
+            value={yearIndex < 0 ? Math.max(years.length - 1, 0) : yearIndex}
+            disabled={years.length < 2}
+            style={{ '--pct': `${progressPct}%` } as CSSProperties}
+            onChange={(event) => {
+              const year = years[Number(event.target.value)];
+              if (year != null) setYear(year);
+            }}
+          />
+          <div className="year-range muted">
+            <span>{years[0] ?? ''}</span>
+            <span>{years[years.length - 1] ?? ''}</span>
+          </div>
+        </div>
+        <div className="scale-control" role="group" aria-label="Colour scale">
+          <span className="muted">Colour scale</span>
+          <button
+            type="button"
+            className={`seg-btn ${effectiveScale === 'linear' ? 'active' : ''}`}
+            aria-pressed={effectiveScale === 'linear'}
+            onClick={() => set({ scale: 'linear' })}
+          >
+            Linear
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${effectiveScale === 'log' ? 'active' : ''}`}
+            aria-pressed={effectiveScale === 'log'}
+            disabled={!canLog}
+            title={canLog ? undefined : 'Log scale needs positive values'}
+            onClick={() => set({ scale: 'log' })}
+          >
+            Log
+          </button>
+          {!canLog ? <span className="muted small">Log needs positive values</span> : null}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className="page explore-page">
       <div className="explore-hero explore-hero-cool">
@@ -317,116 +416,24 @@ export default function ExplorePage() {
         </div>
       </div>
 
-      <section className="card indicator-picker-card" id="explore-picker" aria-label="Choose an indicator">
-        <div className="indicator-picker-head">
-          <div>
-            <h2>Choose an indicator</h2>
-            <p className="muted small">Click to open the full list — all indicators, grouped by topic. Type to search, use arrow keys, press Enter.</p>
-          </div>
-          <span className="pill pill-small">Searchable list</span>
-        </div>
-        <IndicatorSelect
-          id="indicator-select"
-          label="Indicator"
-          indicators={catalog.indicators}
-          value={indicatorId}
-          onChange={changeIndicator}
-        />
-        <div className="indicator-quick-row" aria-label="Popular indicators">
-          <span className="muted small">Popular:</span>
-          {(['gdp_per_capita_usd','population','co2_per_capita','renewables_share_energy','inflation_cpi_pct'] as const).map((id) => {
-            const ind = catalog.indicators.find((item) => item.id === id);
-            return ind ? (
-              <button key={id} type="button" className={`quick-chip ${id === indicatorId ? 'active' : ''}`} onClick={() => changeIndicator(id)}>
-                {ind.short_name ?? ind.name}
-              </button>
-            ) : null;
-          })}
-        </div>
-        <p className="muted small indicator-picker-note">Now showing <strong>{indicator.name}</strong> ({indicator.unit}) · {indicator.first_year ?? '—'}–{indicator.latest_year ?? '—'} · source: {indicator.source.name}</p>
-      </section>
-
       {mapQuery.isError && !mapData ? (
-        <ErrorBox message={mapQuery.error?.message ?? 'Unknown error'} onRetry={() => mapQuery.refetch()} />
+        <section
+          className="card chart-card map-card"
+          id="explore-map"
+          aria-label={`World map of ${indicator.name} in ${currentYear ?? ''}`}
+        >
+          {mapToolbar}
+          <ErrorBox message={mapQuery.error?.message ?? 'Unknown error'} onRetry={() => mapQuery.refetch()} />
+        </section>
       ) : (
         <>
-          <section className="card controls-card explore-toolbar" id="explore-controls" aria-label="Map controls">
-            <div className="year-control">
-              <button
-                type="button"
-                className={`btn play-btn ${playing ? 'playing' : ''}`}
-                onClick={() => setPlaying((p) => !p)}
-                disabled={years.length < 2}
-                aria-pressed={playing}
-              >
-                <span className="play-icon" aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
-                {playing ? 'Pause' : 'Play'}
-              </button>
-              <div className="year-slider">
-                <div className="year-readout">
-                  <span className="year-value" key={currentYear ?? 'none'}>
-                    {currentYear ?? '—'}
-                  </span>
-                  {mapData ? (
-                    <span className="muted">
-                      {mapData.values.length} of {totalEconomies} economies have data
-                      {indicator.latest_year ? ` · data latest: ${indicator.latest_year}` : ''}
-                    </span>
-                  ) : null}
-                </div>
-                <label className="sr-only" htmlFor="year-slider">
-                  Year
-                </label>
-                <input
-                  id="year-slider"
-                  type="range"
-                  min={0}
-                  max={Math.max(years.length - 1, 0)}
-                  step={1}
-                  value={yearIndex < 0 ? Math.max(years.length - 1, 0) : yearIndex}
-                  disabled={years.length < 2}
-                  style={{ '--pct': `${progressPct}%` } as CSSProperties}
-                  onChange={(event) => {
-                    const year = years[Number(event.target.value)];
-                    if (year != null) setYear(year);
-                  }}
-                />
-                <div className="year-range muted">
-                  <span>{years[0] ?? ''}</span>
-                  <span>{years[years.length - 1] ?? ''}</span>
-                </div>
-              </div>
-            </div>
-            <div className="scale-control" role="group" aria-label="Colour scale">
-              <span className="muted">Colour scale</span>
-              <button
-                type="button"
-                className={`seg-btn ${effectiveScale === 'linear' ? 'active' : ''}`}
-                aria-pressed={effectiveScale === 'linear'}
-                onClick={() => set({ scale: 'linear' })}
-              >
-                Linear
-              </button>
-              <button
-                type="button"
-                className={`seg-btn ${effectiveScale === 'log' ? 'active' : ''}`}
-                aria-pressed={effectiveScale === 'log'}
-                disabled={!canLog}
-                title={canLog ? undefined : 'Log scale needs positive values'}
-                onClick={() => set({ scale: 'log' })}
-              >
-                Log
-              </button>
-              {!canLog ? <span className="muted small">Log needs positive values</span> : null}
-            </div>
-          </section>
-
           <div className="explore-grid">
             <section
-              className="card chart-card"
+              className="card chart-card map-card"
               id="explore-map"
               aria-label={`World map of ${indicator.name} in ${currentYear ?? ''}`}
             >
+              {mapToolbar}
               <div className="card-head">
                 <h2>
                   {indicator.short_name ?? indicator.name} <span className="muted">· {currentYear ?? ''}</span>
@@ -613,11 +620,17 @@ export default function ExplorePage() {
                   </button>
                 </div>
               </div>
+              <p className="rank-basis">
+                Ranked by <strong>{indicator.short_name ?? indicator.name}</strong> ({indicator.unit}) — highest value first, in{' '}
+                {currentYear ?? 'the selected year'}. Rank 1 = the largest value.
+              </p>
               {rows.length === 0 ? (
                 <p className="state state-empty">No economies have data for {currentYear ?? 'this year'}.</p>
               ) : (
                 <>
-                  <h3 className="chart-subtitle">Top 10 economies</h3>
+                  <h3 className="chart-subtitle">
+                    Top 10 economies by {indicator.short_name ?? indicator.name}
+                  </h3>
                   <div id="explore-top-bars" ref={barsWatch.ref}>
                     {barsWatch.near && idleReady ? (
                       <Suspense fallback={<ChartSkeleton height={narrow ? 300 : 340} />}>
@@ -648,7 +661,7 @@ export default function ExplorePage() {
                   <div className="table-scroll">
                     <table className="data-table">
                       <caption className="sr-only">
-                        {indicator.name} in {currentYear}, ranked by value
+                        {indicator.name} in {currentYear}, ranked by value, highest first
                       </caption>
                       <thead>
                         <tr>
@@ -675,7 +688,8 @@ export default function ExplorePage() {
                 </>
               )}
               <p className="chart-note muted">
-                Rank 1 is the highest value. {rows.length} economies are ranked for {currentYear ?? 'this year'}.
+                {rows.length} economies have a value in {currentYear ?? 'this year'} and are ranked. An economy with no
+                value is not ranked; a missing value never means zero.
               </p>
             </section>
 

@@ -30,7 +30,26 @@ function quantile(sorted: number[], q: number): number {
   return sorted[base] + rest * (next - sorted[base]);
 }
 
-const WORLD_VIEW = { lonaxis: { range: [-180, 180] }, lataxis: { range: [-58, 84] } };
+const WORLD_LON: [number, number] = [-180, 180];
+const WORLD_LAT: [number, number] = [-58, 84];
+const WORLD_VIEW = { lonaxis: { range: WORLD_LON }, lataxis: { range: WORLD_LAT } };
+const MIN_LON_SPAN = 24;
+const MIN_LAT_SPAN = 16;
+
+/** Keep the view on the world: zoom-out stops at the full map, and a drag cannot leave the globe. */
+function clampAxis(range: [number, number], world: [number, number], minSpan: number): [number, number] {
+  const worldSpan = world[1] - world[0];
+  const span = Math.min(worldSpan, Math.max(minSpan, range[1] - range[0]));
+  const center = Math.min(world[1] - span / 2, Math.max(world[0] + span / 2, (range[0] + range[1]) / 2));
+  return [center - span / 2, center + span / 2];
+}
+
+function clampView(lon: [number, number], lat: [number, number]) {
+  return {
+    lon: clampAxis(lon, WORLD_LON, MIN_LON_SPAN),
+    lat: clampAxis(lat, WORLD_LAT, MIN_LAT_SPAN),
+  };
+}
 
 /** World choropleth. Geometry is self-hosted from /geo/world_110m.json (fast to load and pan; 50m was ~6x larger and laggy). */
 export default function MapChart({
@@ -57,26 +76,26 @@ export default function MapChart({
   });
 
   const applyView = (lon: [number, number], lat: [number, number]) => {
-    viewRef.current = { lon, lat };
+    const next = clampView(lon, lat);
+    viewRef.current = next;
     const gd = plotRef.current as HTMLElement | null;
     const relayout = (Plotly as unknown as { relayout?: (g: HTMLElement, u: object) => Promise<unknown> }).relayout;
     if (gd && typeof relayout === 'function') {
-      void relayout(gd, { 'geo.lonaxis.range': lon, 'geo.lataxis.range': lat });
+      void relayout(gd, { 'geo.lonaxis.range': next.lon, 'geo.lataxis.range': next.lat });
     }
   };
 
   const zoomBy = (factor: number) => {
     const { lon, lat } = viewRef.current;
-    const lonSpan = Math.max(24, (lon[1] - lon[0]) * factor);
-    const latSpan = Math.max(16, (lat[1] - lat[0]) * factor);
+    const lonSpan = (lon[1] - lon[0]) * factor;
+    const latSpan = (lat[1] - lat[0]) * factor;
     const lonCenter = (lon[0] + lon[1]) / 2;
     const latCenter = (lat[0] + lat[1]) / 2;
-    const nextLon: [number, number] = [lonCenter - lonSpan / 2, lonCenter + lonSpan / 2];
-    const nextLat: [number, number] = [
-      Math.max(-84, latCenter - latSpan / 2),
-      Math.min(90, latCenter + latSpan / 2),
-    ];
-    applyView(nextLon, nextLat);
+    // clampView keeps the span between the minimum zoom and the full world map.
+    applyView(
+      [lonCenter - lonSpan / 2, lonCenter + lonSpan / 2],
+      [latCenter - latSpan / 2, latCenter + latSpan / 2],
+    );
   };
 
   const resetView = () =>
@@ -86,10 +105,19 @@ export default function MapChart({
     );
 
   // Remember the viewport Plotly reports, but never trigger a React re-render.
+  // If a wheel/pinch zoom or drag goes past the world limits, pull the view back.
   const rememberView = (event: Record<string, unknown>) => {
     const lon = event['geo.lonaxis.range'] as [number, number] | undefined;
     const lat = event['geo.lataxis.range'] as [number, number] | undefined;
-    if (lon && lat) viewRef.current = { lon, lat };
+    if (!lon || !lat) return;
+    const next = clampView(lon, lat);
+    viewRef.current = next;
+    const moved =
+      Math.abs(next.lon[0] - lon[0]) > 0.01 ||
+      Math.abs(next.lon[1] - lon[1]) > 0.01 ||
+      Math.abs(next.lat[0] - lat[0]) > 0.01 ||
+      Math.abs(next.lat[1] - lat[1]) > 0.01;
+    if (moved) applyView(next.lon, next.lat);
   };
 
   const figure = useMemo(() => {

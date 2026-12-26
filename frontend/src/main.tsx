@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { apiGet, type CatalogResponse, type Country, type MapResponse } from './api/client';
 import App from './App';
 import './styles.css';
 
@@ -14,6 +15,41 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+const DEFAULT_INDICATOR = 'gdp_per_capita_usd';
+const FIRST_SCREEN_STALE_MS = 5 * 60_000;
+
+/**
+ * Start the Explore page data requests before React renders. The catalogue,
+ * country list and map then load in parallel instead of one after another.
+ * Query keys match the ones used in ExplorePage, so the page reuses the result.
+ */
+function prefetchExploreFirstScreen() {
+  const { pathname, search } = window.location;
+  if (pathname !== '/' && !pathname.startsWith('/explore')) return;
+  const params = new URLSearchParams(search);
+  const indicatorId = params.get('indicator') || DEFAULT_INDICATOR;
+  const yearRaw = params.get('year');
+  const year = yearRaw ? Number(yearRaw) : undefined;
+
+  void queryClient.prefetchQuery({
+    queryKey: ['catalog'],
+    queryFn: () => apiGet<CatalogResponse>('/catalog/indicators'),
+    staleTime: FIRST_SCREEN_STALE_MS,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: ['countries'],
+    queryFn: () => apiGet<{ countries: Country[] }>('/catalog/countries'),
+    staleTime: FIRST_SCREEN_STALE_MS,
+  });
+  void queryClient.prefetchQuery({
+    queryKey: ['map', indicatorId, year ?? null],
+    queryFn: () => apiGet<MapResponse>(`/map/${indicatorId}`, { year }),
+    staleTime: FIRST_SCREEN_STALE_MS,
+  });
+}
+
+prefetchExploreFirstScreen();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element #root not found');
