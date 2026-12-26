@@ -53,9 +53,29 @@ prefetchExploreFirstScreen();
 
 // Offline-friendly API cache: repeat visits paint instantly from the
 // service-worker cache and refresh data in the background.
+// Stale-bundle recovery: if a cached old build fails to load a chunk
+// (common after deploys with long-lived caches), reload once, cache-free.
+let __wlReloaded = false;
+window.addEventListener('error', (event) => {
+  const target = event.target as HTMLElement | null;
+  const isAsset = target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK');
+  const msg = String((event as ErrorEvent).message || '');
+  if (__wlReloaded) return;
+  if (isAsset || /dynamically imported module|ChunkLoadError|Loading chunk|Failed to fetch/i.test(msg)) {
+    __wlReloaded = true;
+    try { sessionStorage.setItem('wl-reloaded-at', String(Date.now())); } catch { /* ignore */ }
+    window.location.reload();
+  }
+}, true);
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    void navigator.serviceWorker.register('/sw.js').then((reg) => {
+    // wl-sw-check: pick up a new service worker promptly on return visits.
+    const check = () => { reg.update().catch(() => undefined); };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    check();
+  }).catch(() => undefined);
   });
 }
 

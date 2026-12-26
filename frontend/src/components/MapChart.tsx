@@ -88,6 +88,11 @@ function clampView(lon: [number, number], lat: [number, number], base: ViewRange
 }
 function flagEmoji(iso2: string | null | undefined): string {
   if (!iso2 || iso2.length !== 2) return '';
+  // Windows Chrome cannot render regional-indicator flags and shows them as
+  // two unrelated letters (e.g. "DE") — that reads as broken text. Only use
+  // flags where the platform supports them; elsewhere show nothing cleanly.
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  if (/Windows|Win32|Win64/.test(ua)) return '';
   return String.fromCodePoint(...[...iso2.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
 }
 function rgbOf(c: string): [number, number, number] { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
@@ -475,12 +480,12 @@ export default function MapChart({
             <span className="map-hover-flag" aria-hidden="true">{flagEmoji(hoverCountry.iso2)}</span>
             <span className="map-hover-titles">
               <strong>{hoverCountry.name}</strong>
-              <span>{hoverCountry.iso3}{hoverCountry.capital ? ' \u00b7 ' + hoverCountry.capital : ''}</span>
+              <span>{hoverCountry.iso3}{hoverCountry.capital ? ' · ' + hoverCountry.capital : ''}</span>
             </span>
             <span className="map-hover-year">{year}</span>
           </div>
           {[hoverCountry.region, hoverCountry.income_level].filter(Boolean).length ? (
-            <p className="map-hover-meta">{[hoverCountry.region, hoverCountry.income_level].filter(Boolean).join(' \u00b7 ')}</p>
+            <p className="map-hover-meta">{[hoverCountry.region, hoverCountry.income_level].filter(Boolean).join(' · ')}</p>
           ) : null}
           <p className="map-hover-indicator">{name}</p>
           {hoverPoint ? (

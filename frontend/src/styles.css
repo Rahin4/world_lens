@@ -3776,3 +3776,23 @@ img, svg, canvas { max-width: 100%; }
   .brand { font-size: 1rem !important; }
   .footer-grid { grid-template-columns: 1fr !important; }
 }
+
+/* === Round-3: no clipped text on small screens; cache-bust companions === */
+@media (max-width: 760px) {
+  .pill { white-space: normal !important; text-align: left; }
+  .card-head .pill { max-width: 100%; }
+  .btn { white-space: normal !important; text-align: center; }
+  .nav a, .region-chip, .quick-chip { white-space: nowrap; } /* chips stay one-line inside their scrollers */
+  .data-table th { white-space: normal !important; }
+  .dropdown-value { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  .map-hover-titles strong { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  .overview-stat-name, .overview-stat-sub { overflow-wrap: anywhere; }
+  .explore-hero h1, .page-head h1, .lede, .card-head h2 { overflow-wrap: anywhere; }
+  .topbar-inner { flex-wrap: wrap; }
+  .search-panel { max-width: calc(100vw - 24px) !important; }
+  .dropdown-panel { max-width: calc(100vw - 24px) !important; }
+}
+@media (max-width: 400px) {
+  .btn { width: auto; }
+  .card-head { flex-direction: column; align-items: flex-start; }
+}
