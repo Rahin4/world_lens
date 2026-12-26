@@ -254,7 +254,7 @@ export default function MapChart({
       ref={(instance: unknown) => { plotRef.current = instance; }}
       data={[figure.trace]}
       layout={figure.layout}
-      config={{ ...PLOTLY_CONFIG, displayModeBar: false, scrollZoom: true }}
+      config={{ ...PLOTLY_CONFIG, displayModeBar: false, scrollZoom: false }}
       style={{ width: '100%', height }}
       onRelayout={(event: Record<string, unknown>) => rememberView(event)}
       onClick={(event: { points?: { location?: string }[] }) => {

@@ -39,7 +39,7 @@ type SortMode = 'value' | 'name';
 /** One trend chart: world median (dashed) plus the selected countries for one indicator.
  *  Its Plotly bundle is only requested once the card scrolls near the viewport,
  *  so it never competes with the map on first load. */
-function TrendBlock({ indicator, countries, narrow }: { indicator: IndicatorMeta; countries: string[]; narrow: boolean }) {
+function TrendBlock({ indicator, countries, narrow, onPointSelect }: { indicator: IndicatorMeta; countries: string[]; narrow: boolean; onPointSelect?: (seriesName: string, year: number, value: number) => void }) {
   const { ref: trendRef, near: trendNear } = useNearViewport<HTMLDivElement>();
 
   const { isDark } = useTheme();
@@ -97,6 +97,7 @@ function TrendBlock({ indicator, countries, narrow }: { indicator: IndicatorMeta
             height={chartHeight}
             compact={narrow}
             xTitle="Year"
+            onSelectPoint={onPointSelect}
           />
         </Suspense>
       )}
@@ -755,7 +756,7 @@ export default function ExplorePage() {
               </div>
               {trendIndicator ? (
                 <>
-                  <TrendBlock indicator={trendIndicator} countries={trendCountries} narrow={narrow} />
+                  <TrendBlock indicator={trendIndicator} countries={trendCountries} narrow={narrow} onPointSelect={(seriesName) => { if (seriesName !== 'World median') { const match = allCountries.find((c) => c.name === seriesName); if (match) navigate(`/country/${match.iso3}`); } }} />
                   <ChartExport
                     item={{
                       targetId: 'explore-trend',

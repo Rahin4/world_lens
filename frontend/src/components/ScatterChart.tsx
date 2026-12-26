@@ -114,6 +114,8 @@ export default function ScatterChart({
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: { family: 'inherit', color: t.text, size: 12 },
+      // Read-only chart: no drag/wheel zoom. Clicking a bubble opens the country.
+      dragmode: false as const,
       showlegend: false,
       hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
       xaxis: {
@@ -123,6 +125,7 @@ export default function ScatterChart({
         zeroline: false,
         linecolor: t.border,
         tickfont: { size: 11 },
+        fixedrange: true,
       },
       yaxis: {
         title: { text: yLabel, font: { size: 12 } },
@@ -131,6 +134,7 @@ export default function ScatterChart({
         zeroline: false,
         linecolor: t.border,
         tickfont: { size: 11 },
+        fixedrange: true,
       },
       shapes,
     };
@@ -149,7 +153,7 @@ export default function ScatterChart({
     <Plot
       data={[figure.trace]}
       layout={figure.layout}
-      config={PLOTLY_CONFIG}
+      config={{ ...PLOTLY_CONFIG, scrollZoom: false, displayModeBar: false }}
       style={{ width: '100%', height }}
       useResizeHandler
       onClick={(event: { points?: { customdata?: unknown[] }[] }) => {

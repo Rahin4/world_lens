@@ -16,6 +16,8 @@ export interface LineSeries {
 
 interface Props {
   series: LineSeries[];
+  /** Fired when a point is clicked/tapped: series name, year, value. */
+  onSelectPoint?: (seriesName: string, year: number, value: number) => void;
   unit: string;
   decimals: number;
   yTitle?: string;
@@ -33,6 +35,7 @@ export default function LineChart({
   height = 360,
   xTitle = 'Year',
   compact = false,
+  onSelectPoint,
 }: Props) {
   const { isDark } = useTheme();
   const t = chartTheme(isDark);
@@ -42,13 +45,14 @@ export default function LineChart({
     const topMargin = 30 + legendRows * 18;
     const traces = series.map((s, index) => ({
       type: 'scatter',
-      mode: 'lines',
+      mode: 'lines+markers',
       name: s.name,
       x: s.points.map((p) => p[0]),
       y: s.points.map((p) => p[1]),
       customdata: s.points.map((p) => formatValue(p[1], unit, decimals)),
       line: { color: s.color ?? t.colors[index % t.colors.length], width: 2, dash: s.dash ?? 'solid' },
-      hovertemplate: '%{customdata}<extra></extra>',
+      marker: { color: s.color ?? t.colors[index % t.colors.length], size: 7, line: { color: t.paper, width: 1.2 } },
+      hovertemplate: '<b>%{fullData.name}</b><br>%{x}: %{customdata}<extra></extra>',
       connectgaps: false,
     }));
 
@@ -58,6 +62,9 @@ export default function LineChart({
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: { family: 'inherit', color: t.text, size: 12 },
+      // Read-only chart: hover/touch/drag never zoom or pan. Only a click/
+      // tap on a point selects (onClick below).
+      dragmode: false as const,
       hovermode: 'x unified',
       hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
       legend: {
@@ -68,13 +75,14 @@ export default function LineChart({
         font: { size: compact ? 10 : 11, color: t.text },
         bgcolor: 'rgba(0,0,0,0)',
       },
-      xaxis: { title: { text: xTitle, font: { size: 11 } }, gridcolor: t.grid, zeroline: false, linecolor: t.border, tickfont: { size: 11 } },
+      xaxis: { title: { text: xTitle, font: { size: 11 } }, gridcolor: t.grid, zeroline: false, linecolor: t.border, tickfont: { size: 11 }, fixedrange: true },
       yaxis: {
         title: { text: yTitle ?? axisTitle(unit), font: { size: 11 } },
         gridcolor: t.grid,
         zeroline: true,
         zerolinecolor: t.grid,
         tickfont: { size: 11 },
+        fixedrange: true,
       },
     };
     return { traces, layout };
@@ -92,9 +100,17 @@ export default function LineChart({
     <Plot
       data={figure.traces}
       layout={figure.layout}
-      config={PLOTLY_CONFIG}
+      config={{ ...PLOTLY_CONFIG, scrollZoom: false, displayModeBar: false }}
       style={{ width: '100%', height }}
       useResizeHandler
+      onClick={(event: { points?: { curveNumber?: number; x?: number | string; y?: number }[] }) => {
+        const point = event?.points?.[0];
+        if (!point || point.curveNumber == null) return;
+        const s = series[point.curveNumber];
+        const year = typeof point.x === 'number' ? point.x : Number(point.x);
+        const value = typeof point.y === 'number' ? point.y : Number.NaN;
+        if (s && Number.isFinite(year) && Number.isFinite(value)) onSelectPoint?.(s.name, year, value);
+      }}
     />
   );
 }

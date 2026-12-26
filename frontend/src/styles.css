@@ -3291,3 +3291,51 @@ body {
 @media print {
   .map-toolbar { display: none !important; }
 }
+
+/* ============================================================
+   Colour compatibility + gentle neon (light theme) + chart lock
+   Appended last so it wins the cascade. Light-mode text is
+   darkened for contrast on the aurora gradient; neon glows are
+   soft cyan/teal/amber so they read in daylight. Dark theme
+   keeps its stronger neon from the earlier block.
+   ============================================================ */
+
+/* --- Darker, more compatible font colours (light theme) --- */
+:root {
+  --text: #0f1c28;
+  --muted: #3f5468;
+  --accent-soft: #d9eef9;
+}
+[data-theme='dark'] {
+  --muted: #b8c7d6;
+}
+
+/* --- Soft neon glow accents, light theme --- */
+:root[data-theme='light'] .card,
+:root:not([data-theme='dark']) .card {
+  box-shadow: 0 1px 3px rgba(8,145,178,.10), 0 8px 24px -12px rgba(13,148,136,.22), 0 0 0 1px rgba(56,189,248,.10) inset;
+}
+:root:not([data-theme='dark']) .btn-primary {
+  box-shadow: 0 0 0 1px rgba(56,189,248,.35), 0 4px 14px -2px rgba(8,145,178,.45), 0 0 18px rgba(45,212,191,.35);
+}
+:root:not([data-theme='dark']) .btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 0 1px rgba(56,189,248,.5), 0 4px 18px -2px rgba(8,145,178,.55), 0 0 26px rgba(45,212,191,.5);
+}
+:root:not([data-theme='dark']) input[type='range'].year-slider,
+:root:not([data-theme='dark']) .year-slider {
+  accent-color: #0891b2;
+}
+:root:not([data-theme='dark']) .year-slider::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 10px rgba(8,145,178,.8), 0 0 18px rgba(45,212,191,.6);
+}
+:root:not([data-theme='dark']) .nav a.active,
+:root:not([data-theme='dark']) .seg-btn.active {
+  box-shadow: 0 0 12px rgba(56,189,248,.45), inset 0 0 8px rgba(45,212,191,.25);
+}
+:root:not([data-theme='dark']) .topbar {
+  box-shadow: 0 6px 24px -8px rgba(8,145,178,.25), 0 0 18px rgba(56,189,248,.18);
+}
+
+/* --- Charts never zoom/pan on touch or wheel (click/tap selects) --- */
+.bars-chart, .chart-card .plotly, .trend-block .plotly, .map-wrap .plotly { touch-action: pan-y; }
+.trend-block .plotly, .scatter-wrap .plotly { touch-action: pan-y !important; }

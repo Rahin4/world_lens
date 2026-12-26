@@ -496,6 +496,10 @@ export default function ComparePage() {
                 height={narrow ? 340 : 420}
                 compact={narrow}
                 yTitle={indexed && line.baseYear ? `Index (100 = ${line.baseYear})` : axisTitle(metaA?.unit ?? '')}
+                onSelectPoint={(seriesName) => {
+                  const match = allCountries.find((c) => c.name === seriesName);
+                  if (match) navigate(`/country/${match.iso3}`);
+                }}
               />
             </Suspense>
             <ChartExport

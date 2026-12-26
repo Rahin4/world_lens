@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://world-lens.rahin4464.workers.dev/sitemap.xml

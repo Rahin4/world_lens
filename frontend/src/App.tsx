@@ -1,8 +1,9 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Loading } from './components/Status';
 import { ThemeProvider } from './lib/theme-context';
+import { ChartErrorBoundary } from './components/ErrorBoundary';
 import ExplorePage from './pages/ExplorePage';
 
 const CountryPage = lazy(() => import('./pages/CountryPage'));
@@ -10,6 +11,22 @@ const ComparePage = lazy(() => import('./pages/ComparePage'));
 const LibraryPage = lazy(() => import('./pages/LibraryPage'));
 const SourcesPage = lazy(() => import('./pages/SourcesPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
+
+/** Keep the browser tab title meaningful on every route. */
+function usePageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const titles: Record<string, string> = {
+      '/': "WorldLens \u2014 Explore the world's open data",
+      '/compare': 'Compare countries \u00b7 WorldLens',
+      '/library': 'Indicator library \u00b7 WorldLens',
+      '/sources': 'Data sources \u00b7 WorldLens',
+      '/contact': 'Contact \u00b7 WorldLens',
+    };
+    const country = pathname.match(/^\/country\/(\w+)/);
+    document.title = country ? country[1] + ' \u00b7 WorldLens' : titles[pathname] ?? "WorldLens \u2014 Explore the world's open data";
+  }, [pathname]);
+}
 
 function ExploreRedirect() {
   const { indicatorId } = useParams<{ indicatorId?: string }>();
@@ -35,9 +52,11 @@ function NotFound() {
 }
 
 export default function App() {
+  usePageTitle();
   return (
     <ThemeProvider>
       <Layout>
+        <ChartErrorBoundary>
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/" element={<ExplorePage />} />
@@ -51,6 +70,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
+        </ChartErrorBoundary>
       </Layout>
     </ThemeProvider>
   );
