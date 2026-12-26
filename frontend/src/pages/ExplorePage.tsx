@@ -205,7 +205,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
       </div>
       <p className="muted overview-lede">
         The big picture at a glance — the middle country (median) for each headline indicator, and how it has
-        grown since the first recorded year, and who leads today. Click any card below to see it on the map.
+        grown since the first recorded year, and who leads today. Click any card below to explore it in place — the page stays where you are.
       </p>
       <div ref={boxRef}>
         {!near || loading ? (
@@ -222,7 +222,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
                 const chg = pctChange(s.points);
                 const isActive = s.id === activeSeriesId;
                 return (
-                  <button type="button" key={s.id} className={'overview-stat' + (isActive ? ' is-active' : '')} aria-pressed={isActive} onClick={() => { setActiveId(s.id); onJumpToIndicator?.(s.id); }} title={'View ' + s.name + ' on the map'}>
+                  <button type="button" key={s.id} className={'overview-stat' + (isActive ? ' is-active' : '')} aria-pressed={isActive} onClick={() => { setActiveId(s.id); onJumpToIndicator?.(s.id); }} title={'Show ' + s.name + ' here'}>
                     <span className="overview-stat-name">{s.name}</span>
                     <span className="overview-stat-value">{formatValue(last[1], s.unit, s.decimals)}</span>
                     <span className="overview-stat-sub">{last[0]} · {up ? '▲' : '▼'} vs {prev?.[0]}</span>
@@ -244,7 +244,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
             <div className="overview-chart-grid">
               <div className="overview-chart-card">
                 <h3>Median trend — {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : 'selected indicator'}</h3>
-                <p className="muted">One clean axis at a time. Click a stat card above to switch the indicator.</p>
+                <p className="muted">One clean axis at a time. Click a stat card above to switch the indicator here.</p>
                 <Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} selectedId={activeSeriesId} compact={narrow} height={narrow ? 240 : 280} /></Suspense>
               </div>
               <div className="overview-chart-card">
@@ -266,7 +266,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
 
             <div className="overview-chart-card" style={{ marginTop: 14 }}>
               <h3>Biggest movers — change since the first recorded year</h3>
-              <p className="muted">Percent change of the median country, green = up, red = down. Click a stat card above to see that indicator on the map.</p>
+              <p className="muted">Percent change of the median country, green = up, red = down. Click a stat card above to switch the indicator here.</p>
               {changeItems.length ? (
                 <Suspense fallback={<ChartSkeleton height={240} />}>
                   <BarChart items={changeItems} format={(value) => (value >= 0 ? '+' : '') + value.toFixed(1) + '%'} xTitle="Percent change since first year" height={narrow ? 220 : 250} compact={narrow} onSelect={(id) => { setActiveId(id); onJumpToIndicator?.(id); }} />
@@ -275,7 +275,7 @@ function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: Catal
             </div>
 
             <p className="chart-note muted no-print">
-              Hover or tap a point for the exact median value. Click a card above to jump to that indicator on the map.
+              Hover or tap a point for the exact median value.
             </p>
           </>
         )}
@@ -998,7 +998,7 @@ export default function ExplorePage() {
             </section>
           </div>
 
-          <WorldOverview catalog={catalog} narrow={narrow} onJumpToIndicator={(id) => { setPlaying(false); set({ indicator: id, year: null }); document.getElementById('explore-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+          <WorldOverview catalog={catalog} narrow={narrow} onJumpToIndicator={(id) => { setPlaying(false); set({ indicator: id, year: null }); }} />
 
           <section className="card numbers-guide" id="numbers-guide" aria-label="What the numbers and symbols mean">
             <div className="card-head">
