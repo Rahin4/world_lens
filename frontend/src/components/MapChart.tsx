@@ -6,7 +6,6 @@ import { apiGet, type Country, type CountryProfile, type MapValue } from '../api
 import { formatCompact, formatValue } from '../lib/format';
 import { PLOTLY_CONFIG, chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
-import { COUNTRY_LABEL_META } from '../lib/mapGeo';
 import type { MapRegion } from '../lib/mapRegions';
 import { MinusIcon, PlusIcon, ResetIcon } from './Icons';
 
@@ -43,54 +42,6 @@ function quantile(sorted: number[], q: number): number {
 
 const MIN_LON_SPAN = 16;
 const MIN_LAT_SPAN = 10;
-
-/** Short names for map labels, so long World Bank names do not cover their neighbours. */
-const SHORT_NAMES: Record<string, string> = {
-  'Bahamas, The': 'Bahamas',
-  'Congo, Dem. Rep.': 'DR Congo',
-  'Congo, Rep.': 'Congo',
-  'Egypt, Arab Rep.': 'Egypt',
-  'Gambia, The': 'Gambia',
-  'Hong Kong SAR, China': 'Hong Kong',
-  'Iran, Islamic Rep.': 'Iran',
-  "Korea, Dem. People's Rep.": 'North Korea',
-  'Korea, Rep.': 'South Korea',
-  'Kyrgyz Republic': 'Kyrgyzstan',
-  'Lao PDR': 'Laos',
-  'Macao SAR, China': 'Macao',
-  'Micronesia, Fed. Sts.': 'Micronesia',
-  'Russian Federation': 'Russia',
-  'Slovak Republic': 'Slovakia',
-  'Somalia, Fed. Rep.': 'Somalia',
-  'Syrian Arab Republic': 'Syria',
-  'Venezuela, RB': 'Venezuela',
-  'Yemen, Rep.': 'Yemen',
-  'Central African Republic': 'C. African Rep.',
-  'United Arab Emirates': 'UAE',
-  'Bosnia and Herzegovina': 'Bosnia & Herz.',
-  'Trinidad and Tobago': 'Trinidad & Tobago',
-  'Equatorial Guinea': 'Eq. Guinea',
-  'Dominican Republic': 'Dominican Rep.',
-  'Antigua and Barbuda': 'Antigua & Barbuda',
-  'Saint Vincent and the Grenadines': 'St. Vincent',
-  'South Sudan': 'S. Sudan',
-  'Solomon Islands': 'Solomon Is.',
-  'Marshall Islands': 'Marshall Is.',
-};
-
-const OCEAN_LABELS = [
-  { text: 'NORTH PACIFIC OCEAN', lon: -150, lat: 22 },
-  { text: 'SOUTH PACIFIC OCEAN', lon: -122, lat: -36 },
-  { text: 'NORTH ATLANTIC OCEAN', lon: -36, lat: 32 },
-  { text: 'SOUTH ATLANTIC OCEAN', lon: -16, lat: -32 },
-  { text: 'INDIAN OCEAN', lon: 78, lat: -26 },
-  { text: 'ARCTIC OCEAN', lon: -10, lat: 81 },
-  { text: 'SOUTHERN OCEAN', lon: 70, lat: -55 },
-] as const;
-
-function shortName(name: string): string {
-  return SHORT_NAMES[name] ?? name;
-}
 
 /** Regional-indicator flag emoji from an ISO-2 code. Empty string when unknown. */
 function flagEmoji(iso2: string | null | undefined): string {
@@ -136,34 +87,10 @@ export default function MapChart({
   const t = chartTheme(isDark);
   const plotRef = useRef<unknown>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [wrapWidth, setWrapWidth] = useState(0);
   const dragRef = useRef<{ id: number; x: number; y: number; view: ViewRange; moved: boolean } | null>(null);
   const suppressClickRef = useRef(false);
   const frameRef = useRef<number | null>(null);
   const pendingViewRef = useRef<ViewRange | null>(null);
-
-  // Label placement needs the real map width (phone vs desktop). Bucket the
-  // width to 80px steps: rebuilding the HD figure on every resize pixel was
-  // a main source of lag.
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const update = () => {
-      const w = Math.round(el.clientWidth);
-      setWrapWidth((prev) => {
-        const bucket = Math.round(w / 80) * 80;
-        return Math.abs(bucket - prev) >= 80 ? bucket : prev;
-      });
-    };
-    update();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', update);
-      return () => window.removeEventListener('resize', update);
-    }
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const base = useMemo<ViewRange>(
     () => ({ lon: [...region.lon] as [number, number], lat: [...region.lat] as [number, number] }),
@@ -359,21 +286,8 @@ export default function MapChart({
     const logLow = Math.log10(Math.max(low, 1e-9));
     const logHigh = Math.log10(Math.max(high, 1e-8));
     const count = values.length;
-    const zoomedRegion = region.id !== 'world';
-    const labelSize = compact ? (zoomedRegion ? 10.4 : 9.2) : zoomedRegion ? 12.4 : 11.4;
-    const oceanSize = compact ? 7.5 : 10;
-    const mapW = wrapWidth || (compact ? 330 : 860);
-    const drawW = Math.max(160, mapW - (compact ? 46 : 62));
-    const drawH = Math.max(120, height - 16);
-    const lonSpan = base.lon[1] - base.lon[0];
-    const latSpan = base.lat[1] - base.lat[0];
-    const project = (lon: number, lat: number) => ({
-      x: ((lon - base.lon[0]) / lonSpan) * drawW,
-      y: ((base.lat[1] - lat) / latSpan) * drawH,
-    });
-    const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
-    const overlaps = (box: { x0: number; x1: number; y0: number; y1: number }) =>
-      boxes.some((b) => !(box.x1 <= b.x0 || box.x0 >= b.x1 || box.y1 <= b.y0 || box.y0 >= b.y1));
+    // No label placement any more (labels removed), so the figure no longer
+    // depends on the measured wrapper width.
 
     const colorbar: Record<string, unknown> = {
       thickness: 13,
@@ -439,74 +353,12 @@ export default function MapChart({
       marker: { line: { width: 1.15, color: t.border } },
       colorbar,
       // No built-in Plotly tooltip: the custom HD profile card replaces it
-      // (and the on-canvas names fade out while you hover).
+      // Country names are no longer drawn on the canvas.
       hoverinfo: 'none',
     };
 
-    // Pick readable country labels: biggest countries first, skip any label that would touch one already placed.
-    const labelCandidates = countries
-      .map((c) => ({ country: c, meta: COUNTRY_LABEL_META[c.iso3] }))
-      .filter(({ country, meta }) => {
-        if (!meta) return false;
-        if (meta.lon < region.lon[0] || meta.lon > region.lon[1]) return false;
-        if (meta.lat < region.lat[0] || meta.lat > region.lat[1]) return false;
-        return Boolean(nameByIso.get(country.iso3));
-      })
-      .sort((a, b) => b.meta.area - a.meta.area);
-    const labels: typeof labelCandidates = [];
-    for (const candidate of labelCandidates) {
-      const label = shortName(nameByIso.get(candidate.country.iso3) ?? candidate.country.iso3);
-      const point = project(candidate.meta.lon, candidate.meta.lat);
-      const halfW = (label.length * labelSize * 0.62) / 2 + 3;
-      const halfH = labelSize * 0.74 + 2;
-      const box = { x0: point.x - halfW, x1: point.x + halfW, y0: point.y - halfH, y1: point.y + halfH };
-      if (box.x0 < 0 || box.x1 > drawW || box.y0 < 0 || box.y1 > drawH) continue;
-      if (overlaps(box)) continue;
-      boxes.push(box);
-      labels.push(candidate);
-    }
-
-    // Ocean names add context, like a printed world map. They only appear where they fit in open water.
-    const oceanText = OCEAN_LABELS.filter((o) => {
-      if (o.lon < region.lon[0] || o.lon > region.lon[1] || o.lat < region.lat[0] || o.lat > region.lat[1]) return false;
-      if (compact && !zoomedRegion) return false;
-      const point = project(o.lon, o.lat);
-      const halfW = (o.text.length * oceanSize * 0.66) / 2 + 4;
-      const halfH = oceanSize * 0.74 + 2;
-      const box = { x0: point.x - halfW, x1: point.x + halfW, y0: point.y - halfH, y1: point.y + halfH };
-      if (box.x0 < 0 || box.x1 > drawW || box.y0 < 0 || box.y1 > drawH) return false;
-      if (overlaps(box)) return false;
-      boxes.push(box);
-      return true;
-    });
-    const oceanTrace = {
-      type: 'scattergeo',
-      mode: 'text',
-      lon: oceanText.map((o) => o.lon),
-      lat: oceanText.map((o) => o.lat),
-      text: oceanText.map((o) => o.text),
-      textfont: { size: oceanSize, color: t.oceanLabel, family: 'Segoe UI, system-ui, sans-serif' },
-      textposition: 'middle center',
-      hoverinfo: 'skip',
-      showlegend: false,
-    };
-
-    const labelTrace = {
-      type: 'scattergeo',
-      mode: 'text',
-      lon: labels.map(({ meta }) => meta.lon),
-      lat: labels.map(({ meta }) => meta.lat),
-      text: labels.map(({ country }) => shortName(nameByIso.get(country.iso3) ?? country.iso3)),
-      customdata: labels.map(({ country }) => country.iso3),
-      textfont: {
-        size: labelSize,
-        color: t.mapLabel,
-        family: 'Segoe UI, system-ui, -apple-system, Arial, sans-serif',
-      },
-      textposition: 'middle center',
-      hoverinfo: 'skip',
-      showlegend: false,
-    };
+    // No country/ocean labels on the map any more: cleaner map;
+    // the hover profile card carries the name instead.
 
     const layout = {
       height,
@@ -538,8 +390,8 @@ export default function MapChart({
         lonaxis: { range: base.lon, showgrid: false },
       },
     };
-    return { trace, oceanTrace, labelTrace, layout };
-  }, [values, countries, unit, decimals, year, scale, sourceName, height, t, region, compact, base, wrapWidth]);
+    return { trace, layout };
+  }, [values, countries, unit, decimals, year, scale, sourceName, height, t, region, compact, base]);
 
   if (!figure) {
     return (
@@ -554,9 +406,8 @@ export default function MapChart({
   return (
     <div
       ref={wrapRef}
-      className={hoverIso ? 'map-wrap is-hovering' : 'map-wrap'}
+      className="map-wrap"
       onPointerLeave={() => setHoverIso(null)}
-      style={{ '--map-label-halo': t.mapLabelHalo } as CSSProperties}
       data-region={region.id}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -576,7 +427,7 @@ export default function MapChart({
       </div>
       <Plot
         ref={(instance: unknown) => { plotRef.current = instance; }}
-        data={[figure.trace, figure.oceanTrace, figure.labelTrace]}
+        data={[figure.trace]}
         layout={figure.layout}
         config={{ ...PLOTLY_CONFIG, displayModeBar: false, scrollZoom: false }}
         style={{ width: '100%', height }}
@@ -584,7 +435,7 @@ export default function MapChart({
         onClick={(event: { points?: { location?: string; customdata?: unknown }[] }) => {
           if (suppressClickRef.current) return;
           const point = event?.points?.[0];
-          const iso3 = point?.location ?? (typeof point?.customdata === 'string' ? point.customdata : undefined);
+          const iso3 = point?.location;
           if (iso3) onSelectCountry(iso3);
         }}
         onHover={(event: { points?: { location?: string }[] }) => {

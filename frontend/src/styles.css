@@ -3661,3 +3661,27 @@ a:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) { .map-hover-card { animation: none; } }
 @media print { .map-hover-card { display: none !important; } }
+
+
+/* ============================================================
+   No on-map names + BIG mobile map (labels removed entirely)
+   ============================================================ */
+/* Belt-and-braces: even if a stray text layer appears, names never paint. */
+.map-wrap .js-plotly-plot .scattergeolayer text,
+.map-wrap .js-plotly-plot .scatterlayer text { display: none !important; }
+
+@media (max-width: 760px) {
+  /* Big map on phones: nearly full-bleed inside the card, tall canvas.
+     Canvas height itself is set in ExplorePage (460px); this widens the
+     plot area and trims card padding so the map dominates the screen. */
+  .map-card { padding: 10px 6px 12px; }
+  .map-card .map-toolbar,
+  .map-card .map-region-row,
+  .map-card .card-head,
+  .map-card .chart-note { padding-left: 6px; padding-right: 6px; }
+  .map-wrap { width: 100%; }
+  .map-wrap .js-plotly-plot, .map-wrap .plotly { width: 100% !important; }
+  .map-zoom-controls { top: 8px; right: 8px; }
+  .map-zoom-btn { width: 44px; height: 44px; }
+  .map-hover-card { width: min(280px, calc(100vw - 32px)); }
+}
