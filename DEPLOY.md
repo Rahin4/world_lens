@@ -1,10 +1,12 @@
 # Deploy WorldLens for FREE (no VPS)
 
-Plan: **Frontend -> Cloudflare Pages** (free; the Workers static-assets project stays as a backup) · **Backend (FastAPI + DuckDB) -> Render Free** · **Warehouse file (~91 MB) -> Backblaze B2 bucket** (downloaded by the backend on startup). Total cost: $0.
+Plan: **Frontend -> Cloudflare Pages** (free; the Workers static-assets project stays as a backup) · **API edge cache -> Cloudflare Worker** (`api-proxy/`) · **Backend (FastAPI + DuckDB) -> Render Free** · **Warehouse file -> Backblaze B2 bucket** (raw or gzip, downloaded by the backend on startup). Total cost: $0.
 
-Live: **site** <https://worldlens-37m.pages.dev/> (Pages project `worldlens`; the clean name `worldlens.pages.dev` belongs to another account, so Cloudflare added `-37m`) · **backup site** <https://world-lens.neede.workers.dev/> · **API** <https://world-lens.onrender.com> (`/api/health`).
+Live: **site** <https://worldlens-37m.pages.dev/> (Pages project `worldlens`; the clean name `worldlens.pages.dev` belongs to another account, so Cloudflare added `-37m`) · **backup site** <https://world-lens.neede.workers.dev/> · **API edge cache** <https://world-lens-api.neede.workers.dev> · **origin API** <https://world-lens.onrender.com> (`/api/health`).
 
-Render's free service sleeps after ~15 minutes without traffic, and the first visit then waits 30-60 s. The small cron Worker in `keepalive/` calls `/api/health` every 10 minutes, so the API stays awake. Deploy it once with `npx wrangler deploy --config keepalive/wrangler.toml`.
+All public URLs live in one file: **`site.config.json`** at the repo root. The frontend (Vite), the backend CORS list and the API Worker config are built from it. Change a URL there, run `node scripts/sync-config.mjs`, rebuild and redeploy; do not edit URLs in separate files.
+
+The Worker in `api-proxy/` caches read-only `/api/v1` answers at the Cloudflare edge (fresh for 1 hour, stale copy served while it refreshes) and pings `/api/health` every 5 minutes. That keeps the Render free API awake (no 30-60 s cold start) and stops the Render restart downloads from B2 from draining the free bandwidth. Deploy it once with `node scripts/sync-config.mjs && npx wrangler deploy --config api-proxy/wrangler.jsonc`. The old `keepalive/` Worker is retired.
 
 ## 0. Before you start
 - Repo is pushed: https://github.com/Rahin4/world_lens — Render and Cloudflare Workers build from it on every push to `main`.
@@ -18,8 +20,9 @@ Your bucket: **s3.us-east-005.backblazeb2.com** (endpoint) · private · keep-al
    - Access: **Read and Write** (you need write to upload; the backend only reads)
    - Bucket: select your bucket (or All)
    - Copy **keyID** and **applicationKey** (shown once — save them).
-2. Upload the database: B2 console -> bucket -> Upload -> `data/warehouse/worldlens.duckdb` (~91 MB) as `worldlens.duckdb`.
-   - Command-line alternative: `pip install b2` then `b2 authorize-account <keyID> <applicationKey>`, `b2 upload-file <bucketName> data/warehouse/worldlens.duckdb worldlens.duckdb`.
+2. Upload the database: B2 console -> bucket -> Upload -> `data/warehouse/worldlens.duckdb` as `worldlens.duckdb`.
+   - Any backend from this repo also accepts a **gzip-compressed** file at the same name (`python -c "import gzip,shutil; gzip.open('worldlens.duckdb.gz','wb',9).write(open('data/warehouse/worldlens.duckdb','rb').read())"` then `b2 file upload worldlens worldlens.duckdb.gz worldlens.duckdb`). The file shrinks from ~99 MB to ~12 MB, about 8x less B2 download traffic; `bootstrap.py` detects the gzip header and unpacks it.
+   - Command-line alternative: `pip install b2` then `b2 account authorize <keyID> <applicationKey>`, `b2 file upload <bucketName> data/warehouse/worldlens.duckdb worldlens.duckdb`.
 3. Make a **presigned URL** for the backend to download from (bucket stays private):
    - B2 console -> bucket -> Browse Files -> `worldlens.duckdb` -> **Share File** -> copy the URL (set a long expiry, e.g. 10 years — the backend only downloads on startup).
    - Or with the CLI: `b2 get-download-authorization --bucket <bucketName> --prefix worldlens.duckdb --duration 315360000` and build the URL, or simply use a **public-read** file URL if you prefer: `https://f005.backblazeb2.com/file/<bucketName>/worldlens.duckdb` with the file set to Public (B2 console -> bucket -> File settings -> Make Public).
@@ -40,16 +43,19 @@ Your bucket: **s3.us-east-005.backblazeb2.com** (endpoint) · private · keep-al
    - Root directory: repo root
    - Build command: `npm run build:cf` (installs `frontend/` dependencies, typechecks and builds)
    - Deploy command: `npx wrangler deploy` (uses `wrangler.jsonc`: static assets from `frontend/dist` with SPA fallback)
-3. API origin is baked into the production bundle at build time by `frontend/.env.production` (`VITE_API_BASE_URL=https://world-lens.onrender.com`, no trailing slash).
+3. The production API base is `api_proxy_origin` from `site.config.json`, injected into the bundle by `frontend/vite.config.ts`; `robots.txt`, `sitemap.xml` and the OG/Twitter URLs are generated from that same file at build time. Do not add URL copies to other files.
 4. Deploy. SPA refresh works through `not_found_handling: "single-page-application"` in `wrangler.jsonc`; long-lived asset caching comes from `frontend/public/_headers`.
-5. Copy your Worker URL (e.g. `https://worldlens-37m.pages.dev`) into Render's `WORLDLENS_CORS_ORIGINS` and redeploy the backend once.
+5. Deploy the API cache Worker: `node scripts/sync-config.mjs && npx wrangler deploy --config api-proxy/wrangler.jsonc`. Check `https://world-lens-api.neede.workers.dev/api/v1/catalog/indicators` twice: the second answer should show `X-Edge-Cache: HIT` or `STALE`.
+6. Render CORS reads `site_url` and `backup_site_url` from `site.config.json`; `WORLDLENS_CORS_ORIGINS` is only for extra origins.
 
 ## 4. Verify
-- `https://worldlens-37m.pages.dev` loads, map renders (first load may take ~1 min while Render wakes).
+- `https://worldlens-37m.pages.dev` loads, map renders, no CORS errors in the browser console.
 - `https://world-lens.onrender.com/api/health` -> `{"status":"ok"}`
-- Browser console: no CORS errors.
+- `https://world-lens-api.neede.workers.dev/api/v1/catalog/indicators` answers from the edge cache (see `X-Edge-Cache`).
+- The Worker cron (`*/5 * * * *`) is listed under the Worker's Triggers in the Cloudflare dashboard.
 
 ## Notes / free-tier limits
-- Render free sleeps after ~15 min idle; first visit after sleep is slow (~30-60s). Normal for free.
-- Data updates: run the pipeline locally, re-upload `worldlens.duckdb` to B2 (Overwrite); the backend picks it up on next wake. Never commit the .duckdb to Git.
-- Local dev unchanged: empty `VITE_API_BASE_URL` = same origin (Vite proxy / single-server Docker).
+- Render free sleeps after ~15 min idle, but the API Worker cron pings it every 5 minutes, so it stays awake.
+- Data updates: run the pipeline locally, re-upload `worldlens.duckdb` to B2 (Overwrite, raw or gzip); the backend picks it up on its next start. Never commit the .duckdb to Git.
+- B2 free egress is limited to about 3x the stored file size per day. The keep-alive cron avoids wake downloads and the gzip file cuts each restart download to ~12 MB. For zero egress cost, put the same file in Cloudflare R2 (free tier) and point `WORLDLENS_WAREHOUSE_URL` at it.
+- Local dev unchanged: Vite proxies `/api` to the local FastAPI server.

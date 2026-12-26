@@ -152,19 +152,23 @@ Every indicator declares its **unit, valid range and coverage** in [`backend/cat
 | Charts | **Plotly.js 4** (geo + cartesian bundles, lazy-loaded) | Choropleth map, bars, lines, scatter — GPU-smooth pan/zoom |
 | Styling | Hand-written CSS design system | Aurora gradients, glass cards, neon dark theme, mobile-first |
 | Backend | **Python 3.13 + FastAPI + Pydantic 2** | Typed, async-ready REST API with auto-docs at `/docs` |
-| Warehouse | **DuckDB** (embedded, read-only at runtime) | 876k observations in one 91 MB file; zero-ops analytics SQL |
+| Warehouse | **DuckDB** (embedded, read-only at runtime) | ~955k observations in one ~99 MB file (~12 MB gzip for transfer); zero-ops analytics SQL |
 | Pipeline | **httpx** fetchers + validation | World Bank WDI API + OWID Grapher CSVs, bounds/coverage checks |
 | Catalogue | **YAML** (`catalogue.yaml`) | Human-readable contract: indicator id → upstream code, unit, bounds |
-| Deploy | **Cloudflare Workers + Render + Backblaze B2** (free tier) | [Live site](https://worldlens-37m.pages.dev/) · [API](https://world-lens.onrender.com/api/health) · [DEPLOY.md](DEPLOY.md); Docker image also included |
+| Deploy | **Cloudflare Pages/Workers + API edge cache Worker + Render + Backblaze B2** (free tier) | [Live site](https://worldlens-37m.pages.dev/) · [API](https://world-lens-api.neede.workers.dev/api/v1/catalog/indicators) · [DEPLOY.md](DEPLOY.md); all URLs live in [`site.config.json`](site.config.json) |
 
 ## 🏗️ Architecture
 
 ```
-┌───────────────────────────── Frontend (Cloudflare Workers) ───────────────────────────┐
+┌───────────────────────────── Frontend (Cloudflare Pages / Workers) ───────────────────┐
 │  Explore ── Compare ── Country ── Library ── Sources ── Contact                       │
 │  MapChart (Plotly geo) · BarChart · LineChart · ScatterChart · Dropdown · Logo        │
 └───────────────────────────────────────┬────────────────────────────────────────────────┘
-                                        │  fetch /api/v1…  (VITE_API_BASE_URL in prod)
+                                        │  fetch /api/v1…  (site.config.json)
+┌───────────────────────────────────────▼──── API edge cache (Cloudflare Worker) ────────┐
+│  api-proxy/worker.js: Cache API (1 h fresh, stale-while-revalidate) · CORS · cron ping │
+└───────────────────────────────────────┬────────────────────────────────────────────────┘
+                                        │  origin fetch only on cache miss/refresh
 ┌───────────────────────────────────────▼──── Backend (Render Free / local) ─────────────┐
 │  FastAPI: routes.py (13 endpoints) → services/queries.py → DuckDB (read-only)          │
 │  main.py: gzip pre-compression · immutable asset caching · CORS · SPA fallback         │
@@ -194,7 +198,7 @@ Flow of one request: `ExplorePage → client.ts → GET /api/v1/map/{id} → rou
 | `components/Logo.tsx` | Universal lens-over-globe logo — header, footer, hero, favicon |
 | `components/Layout.tsx` | Glass nav-card header + gradient footer, active-page pills |
 | `components/SearchBox.tsx` · `ExportPanel.tsx` · `Attribution.tsx` · `Status.tsx` | Header search · chart export · license notes · loading/error states |
-| `api/client.ts` | Typed API client; `VITE_API_BASE_URL` for split deploys |
+| `api/client.ts` | Typed API client; production API base comes from `site.config.json` (dev uses the Vite proxy) |
 | `lib/theme.ts` · `theme-context.tsx` · `format.ts` · `hooks.ts` · `defer.ts` | Chart theme/dark-neon tokens · K/M/B formatting · URL state · deferred below-fold loading |
 
 ### Backend — `backend/app/`
@@ -204,7 +208,7 @@ Flow of one request: `ExplorePage → client.ts → GET /api/v1/map/{id} → rou
 | `api/routes.py` · `api/deps.py` | 13 endpoints · cached read-only DuckDB connection + catalogue cache |
 | `services/queries.py` · `downloads.py` | Parameter-bound read queries · CSV/JSON/XLSX/Parquet generation |
 | `catalogue.py` · `config.py` | YAML catalogue loading/validation · env-overridable settings |
-| `bootstrap.py` | Free-deploy helper: downloads warehouse from B2 if missing |
+| `bootstrap.py` | Free-deploy helper: downloads warehouse from B2 if missing (raw DuckDB or gzip, auto-detected) |
 | `pipeline/sync.py` · `warehouse.py` · `validate.py` · `schema.sql` | Sync orchestration · DuckDB schema/upserts/derived metrics · quality gates |
 | `pipeline/sources/world_bank.py` · `owid.py` | World Bank WDI client · Our World in Data Grapher client |
 | `catalogue/catalogue.yaml` | **Source of truth:** 105 indicators, 8 topics, units, bounds, licenses |
@@ -261,13 +265,16 @@ Or open `http://127.0.0.1:8000` — FastAPI serves the built frontend + API on o
 
 ## ☁️ Deploy for free
 
-Live deployment: **site** <https://worldlens-37m.pages.dev/> · **API** <https://world-lens.onrender.com> (`/api/health`).
+Live deployment: **site** <https://worldlens-37m.pages.dev/> · **API edge cache** <https://world-lens-api.neede.workers.dev> · **origin API** <https://world-lens.onrender.com> (`/api/health`).
+
+All public URLs are in **[`site.config.json`](site.config.json)**. The frontend build, the backend CORS list and the API Worker config read that file, so URLs cannot drift between files. `node scripts/sync-config.mjs` regenerates `api-proxy/wrangler.jsonc`.
 
 Full checklist in [**DEPLOY.md**](DEPLOY.md):
 
-1. **Frontend → Cloudflare Workers (static assets)** — auto-deploys from `Rahin4/world_lens` using `wrangler.jsonc` (`frontend/dist`, SPA fallback); `frontend/.env.production` bakes the API origin into the bundle, and `frontend/public/_headers` sets long-lived asset caching
-2. **Backend → Render Free** — reads `render.yaml` (sleeps when idle; first visit wakes in ~30–60 s), and downloads the warehouse from B2 on boot
-3. **Database → Backblaze B2 bucket** — `worldlens.duckdb` (~91 MB) stored privately; Render reads it through `WORLDLENS_WAREHOUSE_URL`
+1. **Frontend → Cloudflare Pages / Workers (static assets)** — auto-deploys from `Rahin4/world_lens` using `wrangler.jsonc` (`frontend/dist`, SPA fallback); the API origin, OG tags, `robots.txt`, `sitemap.xml` are generated from `site.config.json` at build time, and `frontend/public/_headers` sets long-lived asset caching
+2. **API edge cache → Cloudflare Worker (`api-proxy/`)** — caches `/api/v1` answers in the nearest Cloudflare region (fresh 1 hour, stale copy served while refreshing) and pings `/api/health` every 5 minutes to keep Render awake
+3. **Backend → Render Free** — reads `render.yaml`, and downloads the warehouse from B2 on boot (raw or gzip)
+4. **Database → Backblaze B2 bucket** — `worldlens.duckdb` stored privately (≈12 MB gzip); Render reads it through `WORLDLENS_WAREHOUSE_URL`
 
 Docker alternative: `Dockerfile` + `docker-compose.yml` (mount warehouse at `/data`).
 
@@ -295,7 +302,7 @@ Issues and PRs welcome on [GitHub](https://github.com/Rahin4/world_lens). To add
 
 **Why is grey different from zero?** Grey = no observation that year (often survey-based poverty/Gini data). Zero is a real measured zero.
 
-**Why does the first visit after a while take ~1 minute (deployed)?** The free backend sleeps when idle to cost $0; it wakes on the first request. Locally it's instant.
+**Why did the first visit after a while take ~1 minute before?** The free backend sleeps when idle. A Cloudflare cron ping in the API Worker now keeps it awake every 5 minutes, and the API edge cache answers repeat data requests from the nearest Cloudflare region. Locally it's instant.
 
 **Can I run everything on one port?** Yes — `npm run build`, then FastAPI serves frontend + API together (that's the local default).
 

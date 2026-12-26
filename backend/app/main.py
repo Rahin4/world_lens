@@ -7,9 +7,12 @@ Run locally (from ``backend``):
 from __future__ import annotations
 
 import gzip
+import json
 import os
+import re
 import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -87,23 +90,45 @@ app = FastAPI(
 )
 
 app.add_middleware(GZipMiddleware, minimum_size=1024)
+# One place for public URLs: site.config.json at the repo root.
+SITE_CONFIG_PATH = REPO_ROOT / "site.config.json"
+
+
+def _site_config() -> dict[str, str]:
+    try:
+        data = json.loads(SITE_CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def _cors_origins() -> list[str]:
     origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
-        # Live Cloudflare Pages project "worldlens" (the clean name is taken by
-        # another account, so Cloudflare added the -37m suffix).
-        "https://worldlens-37m.pages.dev",
-        # Cloudflare Workers deployment (backup).
-        "https://world-lens.neede.workers.dev",
     ]
+    config = _site_config()
+    # Live Cloudflare Pages project "worldlens" (the clean name is taken by
+    # another account, so Cloudflare added the -37m suffix) and the backup
+    # Cloudflare Worker site.
+    for key in ("site_url", "backup_site_url"):
+        value = str(config.get(key, "")).strip().rstrip("/")
+        if value and value not in origins:
+            origins.append(value)
     extra = os.environ.get("WORLDLENS_CORS_ORIGINS", "")
     origins += [o.strip() for o in extra.split(",") if o.strip()]
     return origins
 
 
+def _cors_origin_regex() -> str:
+    """Allow the site origin and its Cloudflare Pages preview subdomains."""
+    site = str(_site_config().get("site_url", "https://worldlens-37m.pages.dev")).strip()
+    host = urlsplit(site).netloc or "worldlens-37m.pages.dev"
+    return rf"https://([a-z0-9-]+\.)?{re.escape(host)}"
+
+
 # Preview deployments of the Pages project, e.g. https://7c82cf05.worldlens-37m.pages.dev
-CORS_ORIGIN_REGEX = r"https://([a-z0-9-]+\.)?worldlens-37m\.pages\.dev"
+CORS_ORIGIN_REGEX = _cors_origin_regex()
 
 
 app.add_middleware(

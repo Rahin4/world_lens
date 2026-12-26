@@ -2,7 +2,8 @@
   "name": "worldlens-root",
   "private": true,
   "scripts": {
-    "build:cf": "npm --prefix frontend run build:cf",
-    "build": "npm --prefix frontend run build"
+    "config": "node scripts/sync-config.mjs",
+    "build:cf": "node scripts/sync-config.mjs && npm --prefix frontend run build:cf",
+    "build": "node scripts/sync-config.mjs && npm --prefix frontend run build"
   }
 }

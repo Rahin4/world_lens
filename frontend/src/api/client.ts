@@ -184,8 +184,13 @@ export class ApiError extends Error {
   }
 }
 
-/** API base: empty = same origin (dev proxy / single-server). Set VITE_API_BASE_URL when the API runs on another host, e.g. https://world-lens.onrender.com */
-export const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+/** API base. In production it comes from site.config.json via vite.config.ts
+ *  (the Cloudflare edge cache Worker in front of the Render API). In dev it is
+ *  empty = same origin (Vite proxy to the local FastAPI server). */
+export const API_BASE = (import.meta.env.DEV
+  ? (import.meta.env.VITE_API_BASE_URL ?? '')
+  : __API_BASE__
+).replace(/\/$/, '');
 
 export function apiUrl(path: string, params?: QueryParams): string {
   const search = new URLSearchParams();

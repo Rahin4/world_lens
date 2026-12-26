@@ -705,7 +705,7 @@ select {
 }
 
 [data-theme='dark'] .seg-btn.active {
-  color: #08131c;
+  color: #ffffff;
 }
 
 .seg-btn:disabled {
@@ -759,7 +759,7 @@ select {
 }
 
 [data-theme='dark'] .btn-primary {
-  color: #08131c;
+  color: #ffffff;
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -769,7 +769,7 @@ select {
 }
 
 [data-theme='dark'] .btn-primary:hover:not(:disabled) {
-  color: #08131c;
+  color: #ffffff;
 }
 
 .btn-ghost {
@@ -2158,7 +2158,7 @@ input:focus {
 }
 
 [data-theme='dark'] .play-btn.playing {
-  color: #08131c;
+  color: #ffffff;
 }
 
 .play-btn.playing:hover:not(:disabled) {
@@ -2168,7 +2168,7 @@ input:focus {
 }
 
 [data-theme='dark'] .play-btn.playing:hover:not(:disabled) {
-  color: #08131c;
+  color: #ffffff;
 }
 
 .js-plotly-plot .choroplethlayer path {
@@ -3300,14 +3300,13 @@ body {
    keeps its stronger neon from the earlier block.
    ============================================================ */
 
-/* --- Darker, more compatible font colours (light theme) --- */
-:root {
+/* --- Darker, more compatible font colours (light theme only) ---
+   Scope to light: an unscoped :root here would override the dark theme's
+   --text and make headings and buttons nearly black on dark cards. */
+:root:not([data-theme='dark']) {
   --text: #0f1c28;
   --muted: #3f5468;
   --accent-soft: #d9eef9;
-}
-[data-theme='dark'] {
-  --muted: #b8c7d6;
 }
 
 /* --- Soft neon glow accents, light theme --- */
@@ -3376,4 +3375,112 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .topbar { transition: none; }
+}
+
+
+/* ============================================================
+   Neon accents for both themes (light + dark)
+   Cheap, static glows only: no extra animation or layout work.
+   ============================================================ */
+
+/* Dark theme text tokens, re-stated last so no light block can leak in. */
+[data-theme='dark'] {
+  --text: #eaf2ff;
+  --muted: #b8c7d6;
+  --accent-soft: #163247;
+  --neon-cyan: rgba(56, 189, 248, 0.72);
+  --neon-teal: rgba(45, 212, 191, 0.66);
+  --neon-amber: rgba(251, 191, 36, 0.60);
+  --neon-text: rgba(125, 211, 252, 0.45);
+  --neon-card: 0 0 24px rgba(45, 212, 191, 0.20), 0 0 60px -24px rgba(56, 189, 248, 0.45);
+}
+:root:not([data-theme='dark']) {
+  --neon-cyan: rgba(2, 132, 199, 0.38);
+  --neon-teal: rgba(13, 148, 136, 0.34);
+  --neon-amber: rgba(217, 119, 6, 0.32);
+  --neon-text: rgba(2, 132, 199, 0.30);
+  --neon-card: 0 10px 26px -14px rgba(13, 148, 136, 0.32), 0 0 20px rgba(56, 189, 248, 0.20);
+}
+
+/* Headings, labels and numbers */
+.brand { transition: color 0.15s ease, text-shadow 0.2s ease; }
+.brand:hover { text-shadow: 0 0 14px var(--neon-text); }
+.eyebrow,
+.map-picker-label,
+.contact-eyebrow { text-shadow: 0 0 10px var(--neon-cyan); }
+.year-value,
+.explore-stat-value { text-shadow: 0 0 16px var(--neon-cyan); }
+.overview-stat-value { text-shadow: 0 0 14px var(--neon-text); }
+.pill {
+  border-color: var(--border-strong);
+  box-shadow: 0 0 10px -2px var(--neon-cyan);
+}
+
+/* Cards and hero */
+.card { transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+:root:not([data-theme='dark']) .card:hover {
+  border-color: rgba(14, 165, 233, 0.45);
+  box-shadow: 0 2px 6px rgba(8, 145, 178, 0.12), 0 10px 30px -12px rgba(13, 148, 136, 0.30), 0 0 18px rgba(56, 189, 248, 0.22);
+}
+[data-theme='dark'] .card:hover { box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), var(--neon-card), inset 0 1px 0 rgba(125, 211, 252, 0.14); }
+:root:not([data-theme='dark']) .explore-hero-cool {
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  box-shadow: 0 14px 36px rgba(2, 44, 74, 0.22), 0 0 30px rgba(56, 189, 248, 0.28);
+}
+[data-theme='dark'] .explore-hero-cool {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 42px rgba(14, 165, 233, 0.34), 0 0 80px -30px rgba(168, 85, 247, 0.55);
+}
+:root:not([data-theme='dark']) .indicator-picker-card {
+  box-shadow: 0 8px 24px rgba(2, 44, 74, 0.10), 0 0 18px rgba(56, 189, 248, 0.20);
+}
+:root:not([data-theme='dark']) .brand-mark {
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35), 0 0 16px rgba(56, 189, 248, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Buttons, chips and controls */
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  box-shadow: 0 0 16px var(--neon-cyan), 0 6px 16px -4px var(--neon-teal);
+}
+.btn-primary,
+.hero-cta-primary,
+.contact-btn-primary {
+  box-shadow: 0 0 16px var(--neon-cyan), 0 6px 18px -4px var(--neon-teal);
+}
+.btn-primary:hover:not(:disabled) {
+  box-shadow: 0 0 24px var(--neon-cyan), 0 8px 22px -4px var(--neon-teal);
+}
+.icon-btn:hover,
+.map-zoom-btn:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px var(--neon-cyan), inset 0 0 8px rgba(125, 211, 252, 0.25);
+}
+.seg-btn.active,
+.quick-chip.active {
+  box-shadow: 0 0 16px var(--neon-cyan), inset 0 0 6px var(--neon-teal);
+}
+.nav a.active {
+  box-shadow: 0 0 18px var(--neon-cyan), inset 0 0 10px rgba(125, 211, 252, 0.25);
+}
+.search input:focus {
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 0 16px var(--neon-cyan);
+}
+select:focus-visible,
+input:focus-visible,
+button:focus-visible,
+.dropdown-trigger:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  box-shadow: 0 0 0 4px var(--neon-cyan);
+}
+.export-chip:hover:not(:disabled) {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--neon-cyan);
+}
+.data-table tbody tr:hover {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+@media print {
+  .card, .explore-hero-cool, .topbar, .brand-mark, .pill, .btn, .seg-btn, .quick-chip { box-shadow: none !important; }
 }
