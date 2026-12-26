@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-cartesian-dist-min';
 import { formatCompact, formatValue, niceTicks, tickFormat } from '../lib/format';
@@ -49,6 +49,8 @@ export default function ScatterChart({
 }: Props) {
   const { isDark } = useTheme();
   const t = chartTheme(isDark);
+  const lastClickRef = useRef<{ iso3: string; time: number } | null>(null);
+  const [selected, setSelected] = useState<ScatterPoint | null>(null);
 
   const figure = useMemo(() => {
     const maxPop = Math.max(...points.map((p) => p.population ?? 0), 1);
@@ -119,7 +121,7 @@ export default function ScatterChart({
       paper_bgcolor: 'rgba(0,0,0,0)',
       plot_bgcolor: 'rgba(0,0,0,0)',
       font: { family: 'inherit', color: t.text, size: 12 },
-      // Read-only chart: no drag/wheel zoom. Clicking a bubble opens the country.
+      // Read-only chart: no drag/wheel zoom. Single-click selects a bubble;\n      // double-click/double-tap opens the country profile.
       dragmode: false as const,
       showlegend: false,
       hoverlabel: { bgcolor: t.hoverBg, bordercolor: t.border, font: { color: t.hoverText, size: 12 } },
@@ -157,6 +159,7 @@ export default function ScatterChart({
   }
 
   return (
+    <div className="line-chart-wrap">
     <Plot
       data={[figure.trace]}
       layout={figure.layout}
@@ -166,8 +169,24 @@ export default function ScatterChart({
       onClick={(event: { points?: { customdata?: unknown[] }[] }) => {
         const custom = event?.points?.[0]?.customdata;
         const iso3 = Array.isArray(custom) ? (custom[3] as string | undefined) : undefined;
-        if (iso3) onSelectCountry(iso3);
+        if (!iso3) return;
+        const now = Date.now();
+        const last = lastClickRef.current;
+        if (last && last.iso3 === iso3 && now - last.time < 400) {
+          lastClickRef.current = null;
+          onSelectCountry(iso3); // double-click / double-tap: open profile
+          return;
+        }
+        lastClickRef.current = { iso3, time: now };
+        const point = points.find((p) => p.iso3 === iso3);
+        if (point) setSelected(point); // single click/tap: select only
       }}
     />
+    {selected ? (
+      <p className="bars-selected-hint" role="status">
+        <strong>{selected.name}</strong> ({selected.iso3}) — double-click / double-tap to open the full profile →
+      </p>
+    ) : null}
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import createPlotlyComponent from 'react-plotly.js/factory';
 import Plotly from 'plotly.js-cartesian-dist-min';
 import { axisTitle, formatValue, niceTicks, tickFormat } from '../lib/format';
@@ -16,8 +16,10 @@ export interface LineSeries {
 
 interface Props {
   series: LineSeries[];
-  /** Fired when a point is clicked/tapped: series name, year, value. */
+  /** Single click/tap on a point: select it (shows a preview hint).
+      Double-click/double-tap fires onOpenPoint (e.g. open the country page). */
   onSelectPoint?: (seriesName: string, year: number, value: number) => void;
+  onOpenPoint?: (seriesName: string, year: number, value: number) => void;
   unit: string;
   decimals: number;
   yTitle?: string;
@@ -36,9 +38,12 @@ export default function LineChart({
   xTitle = 'Year',
   compact = false,
   onSelectPoint,
+  onOpenPoint,
 }: Props) {
   const { isDark } = useTheme();
   const t = chartTheme(isDark);
+  const lastClickRef = useRef<{ name: string; time: number } | null>(null);
+  const [selected, setSelected] = useState<{ name: string; year: number; value: number } | null>(null);
 
   const figure = useMemo(() => {
     const legendRows = Math.ceil(series.length / (compact ? 2 : 4));
@@ -100,7 +105,9 @@ export default function LineChart({
     );
   }
 
+  const openable = Boolean(onOpenPoint);
   return (
+    <div className="line-chart-wrap">
     <Plot
       data={figure.traces}
       layout={figure.layout}
@@ -113,8 +120,26 @@ export default function LineChart({
         const s = series[point.curveNumber];
         const year = typeof point.x === 'number' ? point.x : Number(point.x);
         const value = typeof point.y === 'number' ? point.y : Number.NaN;
-        if (s && Number.isFinite(year) && Number.isFinite(value)) onSelectPoint?.(s.name, year, value);
+        if (!s || !Number.isFinite(year) || !Number.isFinite(value)) return;
+        const now = Date.now();
+        const last = lastClickRef.current;
+        if (last && last.name === s.name && now - last.time < 400) {
+          lastClickRef.current = null;
+          // Double-click / double-tap: open (profile navigation lives in the page)
+          if (onOpenPoint) onOpenPoint(s.name, year, value);
+          else onSelectPoint?.(s.name, year, value);
+          return;
+        }
+        lastClickRef.current = { name: s.name, time: now };
+        setSelected({ name: s.name, year, value }); // single click/tap: select only
+        onSelectPoint?.(s.name, year, value);
       }}
     />
+    {openable && selected ? (
+      <p className="bars-selected-hint" role="status">
+        <strong>{selected.name}</strong> ({selected.year}): {formatValue(selected.value, unit, decimals)} — double-click / double-tap to open the full profile →
+      </p>
+    ) : null}
+    </div>
   );
 }
