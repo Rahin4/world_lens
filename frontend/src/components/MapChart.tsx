@@ -5,6 +5,7 @@ import { formatValue } from '../lib/format';
 import { chartTheme } from '../lib/theme';
 import { useTheme } from '../lib/theme-context';
 import type { MapRegion } from '../lib/mapRegions';
+import { buildCategoryColours, type ColorMode } from '../lib/mapGroups';
 import { MinusIcon, PlusIcon, ResetIcon } from './Icons';
 
 /* Canvas world map: replaces Plotly-Geo SVG (1.34MB bundle, re-rendered SVG
@@ -17,6 +18,7 @@ interface Props {
   values: MapValue[]; countries: Country[]; name: string; unit: string;
   decimals: number; year: number; scale: 'linear' | 'log'; sourceName: string;
   region: MapRegion; compact?: boolean; height?: number;
+  colorMode?: ColorMode;
   onSelectCountry: (iso3: string) => void;
 }
 interface ViewRange { lon: [number, number]; lat: [number, number] }
@@ -138,7 +140,7 @@ function hitTest(geoms: CountryGeom[], lon: number, lat: number): string | null 
 
 export default function MapChart({
   values, countries, name, unit, decimals, year, scale, sourceName, region,
-  compact = false, height = 520, onSelectCountry,
+  compact = false, height = 520, colorMode = 'value', onSelectCountry,
 }: Props) {
   const { isDark } = useTheme();
   const t = chartTheme(isDark);
@@ -169,7 +171,8 @@ export default function MapChart({
   const pendingHitRef = useRef(false);
   const lastTapRef = useRef<{ iso: string; time: number } | null>(null);
 
-  const colorByIso = useMemo(() => {
+  // Value-mode colour scale (indicator value -> viridis colour).
+  const valueColours = useMemo(() => {
     const sorted = values.map((v) => v.value).sort((a, b) => a - b);
     const low = quantile(sorted, 0.02), high = quantile(sorted, 0.98);
     const useLog = scale === 'log' && low > 0 && high > 0;
@@ -182,6 +185,17 @@ export default function MapChart({
     }
     return { map, low, high };
   }, [values, scale, t.colorscale]);
+
+  // Category-mode colours (income group / world region), independent of the year.
+  const category = useMemo(
+    () => (colorMode === 'value' ? null : buildCategoryColours(countries, colorMode)),
+    [colorMode, countries],
+  );
+
+  const colorByIso = useMemo(
+    () => (category ? { map: category.colours, low: 0, high: 0 } : valueColours),
+    [category, valueColours],
+  );
   const colorRef = useRef(colorByIso); colorRef.current = colorByIso;
   const themeRef = useRef(t); themeRef.current = t;
   const geomRef = useRef<CountryGeom[] | null>(null); geomRef.current = geoms;
@@ -304,7 +318,7 @@ export default function MapChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [height, geoms]);
 
-  useEffect(() => { hoverRef.current = hoverIso; scheduleDraw(); }, [hoverIso, values, t, geoms]); // eslint-disable-line
+  useEffect(() => { hoverRef.current = hoverIso; scheduleDraw(); }, [hoverIso, values, t, geoms, colorMode, countries]); // eslint-disable-line
   useEffect(() => { viewRef.current = base; scheduleDraw(); }, [base]); // eslint-disable-line
 
   useEffect(() => {
@@ -497,7 +511,7 @@ export default function MapChart({
     setHoverIso(iso); // single click/tap: just show (pin) the HD profile card
   };
 
-  if (!values.length) {
+  if (!values.length && colorMode === 'value') {
     return (
       <div className="chart-empty" style={{ height }}>
         <p><strong>No data for {year}.</strong> Try another year, or pick a different indicator.</p>
@@ -567,12 +581,36 @@ export default function MapChart({
       </div>
       <div className="map-legend" role="note" aria-label="What the map colours mean">
         <span className="map-legend-title">What the colours mean</span>
-        <span className="map-legend-row">
-          <span>{formatValue(colorByIso.low, unit, decimals)}</span>
-          <span className="map-legend-bar" style={{ background: grad }} />
-          <span>{formatValue(colorByIso.high, unit, decimals)}</span>
-        </span>
-        <span className="map-legend-caption">Dark purple = lowest values &middot; yellow = highest (extremes capped, see note below). Grey = no data.</span>
+        {category ? (
+          <>
+            <span className="map-legend-swatches">
+              {category.groups.map((g) => (
+                <span className="map-legend-swatch" key={g.key}>
+                  <span className="map-swatch-dot" style={{ background: g.color }} />
+                  {g.label} <span className="muted">({g.count})</span>
+                </span>
+              ))}
+              {category.unclassified > 0 ? (
+                <span className="map-legend-swatch">
+                  <span className="map-swatch-dot" style={{ background: '#9aa7b4' }} />
+                  Not classified <span className="muted">({category.unclassified})</span>
+                </span>
+              ) : null}
+            </span>
+            <span className="map-legend-caption">
+              Colours show {colorMode === 'income' ? 'income group' : 'world region'} for every economy &middot; grey-blue = not classified. Tap a country for its {year} value.
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="map-legend-row">
+              <span>{formatValue(colorByIso.low, unit, decimals)}</span>
+              <span className="map-legend-bar" style={{ background: grad }} />
+              <span>{formatValue(colorByIso.high, unit, decimals)}</span>
+            </span>
+            <span className="map-legend-caption">Dark purple = lowest values &middot; yellow = highest (extremes capped, see note below). Grey = no data.</span>
+          </>
+        )}
       </div>
       <p className="map-controls-hint muted">Tap or click a country to preview it. Double-tap to open its profile. Drag to pan, pinch or scroll to zoom.</p>
     </div>

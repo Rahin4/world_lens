@@ -20,6 +20,7 @@ import { Attribution } from '../components/Attribution';
 import { Logo, LogoMark } from '../components/Logo';
 import { GlobeIcon, PauseIcon, PlayIcon } from '../components/Icons';
 import { MAP_REGIONS, findRegion } from '../lib/mapRegions';
+import { COLOR_MODE_LABELS, type ColorMode } from '../lib/mapGroups';
 import { Dropdown, type DropdownOption } from '../components/Dropdown';
 import { ChartExport } from '../components/ExportPanel';
 import { IndicatorSelect } from '../components/IndicatorSelect';
@@ -301,6 +302,8 @@ export default function ExplorePage() {
     .map((code) => code.toUpperCase());
   const trendParam = params.get('trend');
   const region = findRegion(params.get('region'));
+  const colorMode: ColorMode =
+    params.get('color') === 'income' ? 'income' : params.get('color') === 'region' ? 'region' : 'value';
 
   const [sortMode, setSortMode] = useState<SortMode>('value');
   const [playing, setPlaying] = useState(false);
@@ -333,11 +336,14 @@ export default function ExplorePage() {
   const currentYear = mapData?.year;
   const yearIndex = currentYear != null ? years.indexOf(currentYear) : -1;
   const progressPct = years.length > 1 && yearIndex >= 0 ? (yearIndex / (years.length - 1)) * 100 : 0;
+  const atEnd = years.length > 0 && yearIndex >= years.length - 1;
   const allCountries = countriesQuery.data?.countries ?? [];
   const totalEconomies = allCountries.length || 235;
 
   const mapDataRef = useRef(mapData);
   mapDataRef.current = mapData;
+  // When Play restarts from the end, wait for the jump to the first year to load.
+  const playTargetRef = useRef<{ year: number; at: number } | null>(null);
 
   // Cache the map for a year before play reaches it, so the next step is instant.
   const prefetchYear = useCallback(
@@ -355,21 +361,35 @@ export default function ExplorePage() {
   useEffect(() => {
     if (currentYear == null || years.length < 2) return;
     const index = years.indexOf(currentYear);
-    if (index >= 0) prefetchYear(years[(index + 1) % years.length]);
+    // Prefetch the next year only while there is one; Play stops at the latest year.
+    if (index >= 0 && index + 1 < years.length) prefetchYear(years[index + 1]);
   }, [currentYear, years, prefetchYear]);
 
-  // Play animation: advance one year at a time, wrapping at the latest year.
+  // Play animation: advance one year at a time and STOP at the latest year (no loop).
   useEffect(() => {
     if (!playing || years.length < 2) return;
     const timer = window.setInterval(() => {
       const data = mapDataRef.current;
-      if (!data || data.years.length < 2) return;
+      if (!data || data.years.length < 2) { setPlaying(false); return; }
+      const target = playTargetRef.current;
+      if (target) {
+        if (data.year !== target.year) {
+          // Jump back to the first year is still loading; give up only on a long stall.
+          if (Date.now() - target.at > 4000) { playTargetRef.current = null; setPlaying(false); }
+          return;
+        }
+        playTargetRef.current = null;
+      }
       const index = data.years.indexOf(data.year);
-      const next = data.years[(index + 1) % data.years.length];
-      prefetchYear(next);
-      prefetchYear(data.years[(index + 2) % data.years.length]);
-      prefetchYear(data.years[(index + 3) % data.years.length]);
+      const nextIndex = index + 1;
+      if (index < 0 || nextIndex >= data.years.length) { setPlaying(false); return; }
+      const next = data.years[nextIndex];
+      for (let ahead = nextIndex + 1; ahead <= nextIndex + 2 && ahead < data.years.length; ahead++) {
+        prefetchYear(data.years[ahead]);
+      }
       set({ year: next }, { replace: true });
+      // Reaching the final year finishes playback: the button returns to Play.
+      if (nextIndex >= data.years.length - 1) setPlaying(false);
     }, PLAY_SPEED_MS);
     return () => window.clearInterval(timer);
   }, [playing, years.length, prefetchYear, set]);
@@ -424,6 +444,7 @@ export default function ExplorePage() {
     mapData && totalEconomies > 0 ? Math.round((mapData.values.length / totalEconomies) * 100) : null;
 
   const changeIndicator = (nextId: string) => {
+    playTargetRef.current = null;
     setPlaying(false);
     set({ indicator: nextId, year: null, countries: null, trend: null });
   };
@@ -497,9 +518,19 @@ export default function ExplorePage() {
         <button
           type="button"
           className={`btn play-btn ${playing ? 'playing' : ''}`}
-          onClick={() => setPlaying((p) => !p)}
+          onClick={() => {
+            if (playing) { playTargetRef.current = null; setPlaying(false); return; }
+            // At the latest year, Play restarts from the first year.
+            if (years.length > 1 && yearIndex >= years.length - 1) {
+              playTargetRef.current = { year: years[0], at: Date.now() };
+              prefetchYear(years[0]);
+              setYear(years[0]);
+            }
+            setPlaying(true);
+          }}
           disabled={years.length < 2}
           aria-pressed={playing}
+          title={!playing && atEnd ? 'Play from the first year' : playing ? 'Pause playback' : 'Play through the years (stops at the latest year)'}
         >
           <span className="play-icon" aria-hidden="true">{playing ? <PauseIcon size={13} /> : <PlayIcon size={13} />}</span>
           {playing ? 'Pause' : 'Play'}
@@ -639,12 +670,39 @@ export default function ExplorePage() {
                   ))}
                 </div>
               </div>
+              <div className="map-color-row no-print" role="group" aria-label="Colour countries by">
+                <span className="map-region-label">Colour by</span>
+                <div className="seg-row">
+                  {(['value', 'income', 'region'] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`seg-btn ${colorMode === mode ? 'active' : ''}`}
+                      aria-pressed={colorMode === mode}
+                      onClick={() => set({ color: mode === 'value' ? null : mode })}
+                    >
+                      {COLOR_MODE_LABELS[mode]}
+                    </button>
+                  ))}
+                </div>
+                <span className="muted small map-color-hint">
+                  {colorMode === 'value'
+                    ? 'Countries fill by the indicator value for the chosen year.'
+                    : colorMode === 'income'
+                      ? 'Countries fill by World Bank income group — the year still drives each country’s value on hover.'
+                      : 'Countries fill by world region — the year still drives each country’s value on hover.'}
+                </span>
+              </div>
               <div className="card-head">
                 <h2>
                   {indicator.short_name ?? indicator.name} <span className="muted">· {currentYear ?? ''}</span>
                 </h2>
                 <span className="pill">
-                  {effectiveScale === 'log' ? 'Log colour scale' : 'Linear colour scale'} · 2–98th percentile cap
+                  {colorMode === 'value' ? (
+                    <>{effectiveScale === 'log' ? 'Log colour scale' : 'Linear colour scale'} · 2–98th percentile cap</>
+                  ) : (
+                    <>{COLOR_MODE_LABELS[colorMode]} colours</>
+                  )}
                 </span>
               </div>
               {mapQuery.isLoading && !mapData ? (
@@ -662,6 +720,7 @@ export default function ExplorePage() {
                       scale={scale}
                       sourceName={indicator.source.name}
                       region={region}
+                      colorMode={colorMode}
                       compact={narrow}
                       height={narrow ? 620 : 520}
                       onSelectCountry={(iso3) => navigate(`/country/${iso3}`)}
@@ -678,10 +737,49 @@ export default function ExplorePage() {
                   }}
                 />
               ) : null}
+              {mapData ? (
+                <div className={`year-card ${playing ? 'is-playing' : ''}`} aria-label={`Year shown: ${currentYear ?? 'unknown'}`}>
+                  <div className="year-card-main">
+                    <span className="year-card-kicker">
+                      {playing ? '▶ Playing' : atEnd && years.length > 1 ? 'Latest year' : 'Year shown'}
+                    </span>
+                    <span className="year-card-year" key={currentYear ?? 'none'}>{currentYear ?? '—'}</span>
+                    <span className="year-card-sub">
+                      {indicator.short_name ?? indicator.name} · {indicator.unit}
+                    </span>
+                  </div>
+                  <div className="year-card-side">
+                    <div className="year-card-progress" role="presentation">
+                      <span className="year-card-progress-fill" style={{ width: `${progressPct}%` }} />
+                      <span className="year-card-progress-dot" style={{ left: `${progressPct}%` }} />
+                    </div>
+                    <div className="year-card-range">
+                      <span>{years[0] ?? '—'}</span>
+                      <span className="year-card-count">
+                        {yearIndex >= 0 ? `Year ${yearIndex + 1} of ${years.length}` : `${years.length} years`}
+                      </span>
+                      <span>{years[years.length - 1] ?? '—'}</span>
+                    </div>
+                    <p className="year-card-note">
+                      {mapData.values.length} of {totalEconomies} economies have data ·{' '}
+                      {playing
+                        ? 'Press Pause to stop early; playback stops by itself at the last year.'
+                        : years.length > 1 && atEnd
+                          ? 'Playback finished here — press Play to restart from the first year.'
+                          : years.length > 1
+                            ? 'Press Play to step through the years. Drag the slider above to jump.'
+                            : 'Only one year is available for this indicator.'}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
               <p className="chart-note muted">
-                Grey land = no data for the selected year. Drag to move. Zoom out stops at the first view. Pick a map
-                region above to focus on that part of the world over time. Small states may not be drawn at this map
-                scale; use the table.<span className="no-print"> Double-click / double-tap a country to open its profile.</span>
+                {colorMode === 'value'
+                  ? 'Grey land = no data for the selected year.'
+                  : `Colours show ${colorMode === 'income' ? 'income group' : 'world region'}, so every economy is coloured even without a value for ${currentYear ?? 'this year'}.`}{' '}
+                Drag to move. Zoom out stops at the first view. Pick a map region above to focus on that part of the
+                world over time. Small states may not be drawn at this map scale; use the table.
+                <span className="no-print"> Double-click / double-tap a country to open its profile.</span>
               </p>
               <details className="glossary">
                 <summary>What the words on this graph mean</summary>
@@ -732,8 +830,9 @@ export default function ExplorePage() {
                   <div>
                     <dt>Play</dt>
                     <dd>
-                      Moves through the years one by one. Years load ahead of time, so the map changes fast. Press
-                      Pause to stop, or drag the slider to pick a year.
+                      Moves through the years one by one and stops at the latest year — it does not loop. Years
+                      load ahead of time, so the map changes fast. Press Pause to stop early, drag the slider to
+                      pick a year, or press Play again at the end to restart from the first year.
                     </dd>
                   </div>
                 </dl>
