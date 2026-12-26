@@ -3796,3 +3796,36 @@ img, svg, canvas { max-width: 100%; }
   .btn { width: auto; }
   .card-head { flex-direction: column; align-items: flex-start; }
 }
+
+/* ============================================================
+   Mobile map pass: big map, colour legend below, compact sheet card
+   ============================================================ */
+.map-legend { display:inline-flex; flex-direction:column; gap:4px; min-width:240px; flex:1 1 260px; max-width:520px; }
+.map-legend-title { font-size:.78rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--text); }
+.map-legend-row { display:inline-flex; align-items:center; gap:8px; font-size:.82rem; font-weight:700; color:var(--text); }
+.map-legend-bar { flex:1 1 140px; height:12px; border-radius:999px; border:1px solid var(--border-strong); }
+.map-legend-caption { font-size:.76rem; line-height:1.45; color:var(--muted); }
+@media (max-width: 760px) {
+  .map-card { padding: 10px 0 12px; }
+  .map-card .map-toolbar, .map-card .map-region-row, .map-card .card-head, .map-card .chart-note, .map-card .glossary { padding-left:12px; padding-right:12px; }
+  .map-controls-bar { margin:10px 12px 0; }
+  .map-legend { flex-basis:100%; max-width:none; }
+  .map-legend-bar { height:14px; }
+  /* Country card becomes a compact bottom sheet pinned to the map's bottom
+     edge (JS sets only the vertical translate; margin kept via left:8px). */
+  .map-hover-card { left:8px !important; top:0; width:calc(100% - 16px) !important; max-width:none; padding:10px 12px 9px; border-radius:14px; font-size:.82rem; }
+  .map-hover-flag { font-size:1.15rem; }
+  .map-hover-titles strong { font-size:1rem; white-space:normal; }
+  .map-hover-titles span { font-size:.72rem; }
+  .map-hover-meta { margin:4px 0 0; font-size:.74rem; }
+  .map-hover-indicator { margin:5px 0 0; font-size:.7rem; }
+  .map-hover-value { font-size:1.3rem; margin:1px 0 0; }
+  .map-hover-rankbar { margin-top:5px; height:5px; }
+  .map-hover-rank { margin:4px 0 0; font-size:.74rem; }
+  .map-hover-foot { margin:6px 0 0; padding-top:6px; font-size:.68rem; }
+  .map-hover-foot > span:first-child { display:none; }
+  .map-hover-open { white-space:normal; }
+}
+@media (max-width: 400px) {
+  .map-hover-meta { display:none; }
+}

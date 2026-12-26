@@ -638,9 +638,9 @@ export default function ExplorePage() {
                 </span>
               </div>
               {mapQuery.isLoading && !mapData ? (
-                <ChartSkeleton height={narrow ? 460 : 520} />
+                <ChartSkeleton height={narrow ? 560 : 520} />
               ) : (
-                <Suspense fallback={<ChartSkeleton height={narrow ? 460 : 520} />}>
+                <Suspense fallback={<ChartSkeleton height={narrow ? 560 : 520} />}>
                   {mapData ? (
                     <MapChart
                       values={mapData.values}
@@ -653,7 +653,7 @@ export default function ExplorePage() {
                       sourceName={indicator.source.name}
                       region={region}
                       compact={narrow}
-                      height={narrow ? 460 : 520}
+                      height={narrow ? 560 : 520}
                       onSelectCountry={(iso3) => navigate(`/country/${iso3}`)}
                     />
                   ) : null}

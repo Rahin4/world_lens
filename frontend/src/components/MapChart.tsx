@@ -306,6 +306,13 @@ export default function MapChart({
     if (!card || !wrap) return;
     const rect = wrap.getBoundingClientRect();
     const x = clientX - rect.left, y = clientY - rect.top;
+    // Small screens: dock the card as a compact sheet pinned to the bottom of
+    // the map (left:8/right:8/top:auto set in CSS) — positioned by the tap
+    // point it would overflow a phone screen and cover the whole map.
+    if (rect.width < 560 && rect.height < 560) {
+      card.style.transform = 'translate(8px,' + Math.max(0, rect.height - card.offsetHeight - 8) + 'px)';
+      return;
+    }
     const flipX = x > rect.width - 320, flipY = y > rect.height - 210;
     card.style.transform = 'translate(' + (flipX ? x - 296 : x + 16) + 'px,' + (flipY ? y - 176 : y + 14) + 'px)';
   };
@@ -453,7 +460,7 @@ export default function MapChart({
     );
   }
 
-  const grad = 'linear-gradient(to top, ' + t.colorscale.map((s) => s[1]).join(', ') + ')';
+  const grad = 'linear-gradient(to right, ' + t.colorscale.map((s) => s[1]).join(', ') + ')';
 
   return (
     <>
@@ -513,12 +520,14 @@ export default function MapChart({
         <button type="button" className="map-zoom-btn map-zoom-reset" onClick={resetView} aria-label="Reset map view" title={'Reset to ' + region.label + ' view'}><ResetIcon size={16} /></button>
         <span className="map-controls-label">Zoom</span>
       </div>
-      <div className="map-controls-colorbar" aria-hidden="true">
-        <span className="map-controls-scale-label">Low</span>
-        <span>{formatValue(colorByIso.low, unit, decimals)}</span>
-        <span className="map-controls-colorbar-bar" style={{ background: grad }} />
-        <span>{formatValue(colorByIso.high, unit, decimals)}</span>
-        <span className="map-controls-scale-label">High</span>
+      <div className="map-legend" role="note" aria-label="What the map colours mean">
+        <span className="map-legend-title">What the colours mean</span>
+        <span className="map-legend-row">
+          <span>{formatValue(colorByIso.low, unit, decimals)}</span>
+          <span className="map-legend-bar" style={{ background: grad }} />
+          <span>{formatValue(colorByIso.high, unit, decimals)}</span>
+        </span>
+        <span className="map-legend-caption">Dark purple = lowest values &middot; yellow = highest (extremes capped, see note below). Grey = no data.</span>
       </div>
       <p className="map-controls-hint muted">Tap or click a country to preview it. Double-tap to open its profile. Drag to pan, pinch or scroll to zoom.</p>
     </div>
