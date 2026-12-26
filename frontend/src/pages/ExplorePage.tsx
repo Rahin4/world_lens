@@ -31,6 +31,7 @@ const MapChart = lazy(() => import('../components/MapChart'));
 const LineChart = lazy(() => import('../components/LineChart'));
 const BarChart = lazy(() => import('../components/BarChart'));
 const OverviewChart = lazy(() => import('../components/OverviewChart'));
+const OverviewGrowthChart = lazy(() => import('../components/LineChart'));
 import type { OverviewSeries } from '../components/OverviewChart';
 
 const DEFAULT_INDICATOR = 'gdp_per_capita_usd';
@@ -113,19 +114,44 @@ function TrendBlock({ indicator, countries, narrow, onPointSelect }: { indicator
 /** Headline indicators for the 'World right now' overview: world medians over
  *  time plus the latest value and direction of travel. Data is live from the
  *  same API the map uses; nothing here is hard-coded. */
-const OVERVIEW_IDS = ['population', 'gdp_per_capita_usd', 'life_expectancy_years', 'co2_per_capita', 'renewables_share_energy'] as const;
 
-function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow: boolean }) {
+/** World right now: live medians, % change since the first year, latest-
+ *  year spread (min/median/max) and a Top-10 snapshot — all from the same
+ *  live API endpoints the map uses. Click a stat card or a bar to jump to
+ *  that indicator on the map; click a bar name to open its country page. */
+const OVERVIEW_IDS = ['population', 'gdp_per_capita_usd', 'life_expectancy_years', 'co2_per_capita', 'renewables_share_energy', 'inflation_cpi_pct'] as const;
+
+function pctChange(points: [number, number][]): number | null {
+  if (points.length < 2) return null;
+  const first = points[0][1], last = points[points.length - 1][1];
+  if (!Number.isFinite(first) || first === 0) return null;
+  return ((last - first) / Math.abs(first)) * 100;
+}
+
+function WorldOverview({ catalog, narrow, onJumpToIndicator }: { catalog?: CatalogResponse; narrow: boolean; onJumpToIndicator?: (id: string) => void }) {
+  const navigate = useNavigate();
   const { ref: boxRef, near } = useNearViewport<HTMLDivElement>();
   const byId = useMemo(() => new Map((catalog?.indicators ?? []).map((i) => [i.id, i])), [catalog]);
-  const ids = OVERVIEW_IDS.filter((id) => byId.has(id));
+  const ids = useMemo(() => OVERVIEW_IDS.filter((id) => byId.has(id)), [byId]);
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   const medians = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['overview-median', id],
       queryFn: () => apiGet<MedianResponse>(`/series/${id}/median`),
       enabled: near && ids.length > 0,
+      staleTime: 5 * 60_000,
     })),
+  });
+
+  // Latest-year spread for the active (or first) indicator: min / median / max
+  // already rides on the map response; reused here via the same query key.
+  const activeSeriesId = activeId && ids.includes(activeId as typeof OVERVIEW_IDS[number]) ? activeId : ids[0];
+  const activeMapQuery = useQuery({
+    queryKey: ['map', activeSeriesId ?? null, null],
+    queryFn: () => apiGet<MapResponse>(`/map/${activeSeriesId}`),
+    enabled: near && !!activeSeriesId,
+    staleTime: MAP_STALE_MS,
   });
 
   const series: OverviewSeries[] = useMemo(() => {
@@ -134,18 +160,36 @@ function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow:
         const meta = byId.get(id);
         const data = medians[i]?.data;
         if (!meta || !data || data.points.length < 2) return null;
-        return {
-          id,
-          name: meta.short_name ?? meta.name,
-          unit: meta.unit,
-          decimals: meta.decimals,
-          points: data.points,
-        } as OverviewSeries;
+        return { id, name: meta.short_name ?? meta.name, unit: meta.unit, decimals: meta.decimals, points: data.points } as OverviewSeries;
       })
       .filter((s): s is OverviewSeries => s !== null);
   }, [ids, byId, medians]);
 
   const loading = near && medians.some((m) => m.isLoading);
+  const growthSeries: LineSeries[] = useMemo(
+    () =>
+      series.map((s, i) => ({
+        name: s.name,
+        points: s.points,
+        color: SERIES_COLORS[i % SERIES_COLORS.length],
+      })),
+    [series],
+  );
+  const indexedSeries: LineSeries[] = useMemo(() => {
+    return series.map((s, i) => {
+      const base = s.points[0]?.[1];
+      if (!base) return { name: s.name, points: [], color: SERIES_COLORS[i % SERIES_COLORS.length] };
+      return {
+        name: s.name,
+        points: s.points.map(([y, v]) => [y, (v / base) * 100] as [number, number]),
+        color: SERIES_COLORS[i % SERIES_COLORS.length],
+      };
+    });
+  }, [series]);
+
+  const stats = activeMapQuery.data?.stats;
+  const topValues = useMemo(() => (activeMapQuery.data?.values ?? []).slice(0, 10), [activeMapQuery.data]);
+  const activeMeta = activeSeriesId ? byId.get(activeSeriesId) : undefined;
 
   return (
     <section className="card overview-card" id="world-overview" aria-label="World overview">
@@ -154,9 +198,8 @@ function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow:
         <span className="pill pill-small">Live from the dataset</span>
       </div>
       <p className="muted overview-lede">
-        The latest world medians from our open data — the middle country for each
-        indicator, and how the world has moved over time. Curves use separate
-        scales, so read each line by its own axis on the left or right.
+        The big picture at a glance \u2014 the middle country (median) for each headline indicator, how it has
+        grown since the first recorded year, and who leads today. Click any card below to see it on the map.
       </p>
       <div ref={boxRef}>
         {!near || loading ? (
@@ -165,28 +208,55 @@ function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow:
           <p className="muted">World overview data is unavailable right now. Please try again in a moment.</p>
         ) : (
           <>
-            <div className="overview-stats">
+            <div className="overview-stats" role="group" aria-label="Headline indicators: click to view on map">
               {series.map((s) => {
                 const last = s.points[s.points.length - 1];
                 const prev = s.points[s.points.length - 2];
                 const up = last[1] >= prev[1];
+                const chg = pctChange(s.points);
+                const isActive = s.id === activeSeriesId;
                 return (
-                  <div className="overview-stat" key={s.id}>
+                  <button type="button" key={s.id} className={'overview-stat' + (isActive ? ' is-active' : '')} aria-pressed={isActive} onClick={() => { setActiveId(s.id); onJumpToIndicator?.(s.id); }} title={'View ' + s.name + ' on the map'}>
                     <span className="overview-stat-name">{s.name}</span>
                     <span className="overview-stat-value">{formatValue(last[1], s.unit, s.decimals)}</span>
-                    <span className="overview-stat-sub">
-                      {last[0]} · {up ? '▲' : '▼'} vs {prev[0]}
-                    </span>
-                  </div>
+                    <span className="overview-stat-sub">{last[0]} \u00b7 {up ? '\u25b2' : '\u25bc'} vs {prev?.[0]}</span>
+                    {chg != null ? (<span className={'overview-stat-delta ' + (chg >= 0 ? 'up' : 'down')}>{chg >= 0 ? '+' : ''}{chg.toFixed(1)}% since {s.points[0][0]}</span>) : null}
+                  </button>
                 );
               })}
             </div>
-            <Suspense fallback={<ChartSkeleton height={narrow ? 260 : 320} />}>
-              <OverviewChart series={series} height={narrow ? 260 : 320} />
-            </Suspense>
+
+            <div className="overview-insights" aria-label="Key insights">
+              <div className="overview-insight"><h3>Spread today</h3><p>{stats && activeMeta ? (<>Lowest <strong>{formatValue(stats.min, activeMeta.unit, activeMeta.decimals)}</strong> \u00b7 median <strong>{formatValue(stats.median, activeMeta.unit, activeMeta.decimals)}</strong> \u00b7 highest <strong>{formatValue(stats.max, activeMeta.unit, activeMeta.decimals)}</strong> <span className="muted">({stats.count} economies, {activeMapQuery.data?.year})</span></>) : '\u2014'}</p></div>
+              <div className="overview-insight"><h3>Coverage</h3><p>{activeMeta ? (<><strong>{activeMapQuery.data?.values.length ?? '\u2014'}</strong> of ~235 economies have {activeMeta.short_name ?? activeMeta.name} data for {activeMapQuery.data?.year ?? 'the latest year'}</>) : '\u2014'}</p></div>
+              <div className="overview-insight"><h3>Leader today</h3><p>{topValues[0] && activeMeta ? (<><strong>#{topValues[0].rank}</strong> \u00b7 {formatValue(topValues[0].value, activeMeta.unit, activeMeta.decimals)} <span className="muted">(top of {activeMeta.short_name ?? activeMeta.name})</span></>) : '\u2014'}</p></div>
+            </div>
+
+            <div className="overview-chart-grid">
+              <div className="overview-chart-card">
+                <h3>How the world moved</h3>
+                <p className="muted">Median over time \u2014 each line has its own scale (see axes).</p>
+                <Suspense fallback={<ChartSkeleton height={260} />}><OverviewChart series={series} height={narrow ? 240 : 280} /></Suspense>
+              </div>
+              <div className="overview-chart-card">
+                <h3>Growth since the first year (indexed)</h3>
+                <p className="muted">First year = 100 for every indicator, so growth rates compare fairly.</p>
+                <Suspense fallback={<ChartSkeleton height={260} />}><OverviewGrowthChart series={indexedSeries} unit="index (first year = 100)" decimals={0} height={narrow ? 240 : 280} compact={narrow} yTitle="Index" /></Suspense>
+              </div>
+            </div>
+
+            <div className="overview-chart-card" style={{ marginTop: 14 }}>
+              <h3>Top 10 today \u2014 {activeMeta ? (activeMeta.short_name ?? activeMeta.name) : ''} ({activeMapQuery.data?.year ?? ''})</h3>
+              <p className="muted">Click a country name to open its full profile. Double-click / double-tap the bar itself also works.</p>
+              {activeMeta && topValues.length ? (
+                <Suspense fallback={<ChartSkeleton height={300} />}>
+                  <BarChart items={topValues.map((v, i) => ({ id: v.iso3, label: v.iso3, value: v.value, color: SERIES_COLORS[i % SERIES_COLORS.length], note: 'Rank #' + v.rank }))} format={(value) => formatValue(value, activeMeta.unit, activeMeta.decimals)} height={narrow ? 280 : 300} compact={narrow} onSelect={(iso3) => navigate(`/country/${iso3}`)} />
+                </Suspense>
+              ) : (<p className="muted">Ranking loads with the map data\u2026</p>)}
+            </div>
+
             <p className="chart-note muted no-print">
-              Hover or tap a point for the exact median value. Each line has its own scale;
-              the legend colours match the stat cards above.
+              Hover or tap a point for the exact median value. Stat-card colours match the chart legends; click a card to jump to that indicator on the map above.
             </p>
           </>
         )}
@@ -194,7 +264,6 @@ function WorldOverview({ catalog, narrow }: { catalog?: CatalogResponse; narrow:
     </section>
   );
 }
-
 export default function ExplorePage() {
   const navigate = useNavigate();
   const idleReady = useIdleReady();
@@ -910,7 +979,7 @@ export default function ExplorePage() {
             </section>
           </div>
 
-          <WorldOverview catalog={catalog} narrow={narrow} />
+          <WorldOverview catalog={catalog} narrow={narrow} onJumpToIndicator={(id) => { setPlaying(false); set({ indicator: id, year: null }); document.getElementById('explore-map')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
 
           <section className="card numbers-guide" id="numbers-guide" aria-label="What the numbers and symbols mean">
             <div className="card-head">

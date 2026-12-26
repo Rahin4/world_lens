@@ -3700,3 +3700,36 @@ a:focus-visible {
 
 .bars-selected-hint { margin: 6px 2px 0; font-size: 0.85rem; color: var(--muted); }
 .bars-selected-hint strong { color: var(--text); }
+
+/* ============================================================
+   Map controls BELOW the map + richer World overview
+   ============================================================ */
+.map-controls-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin-top:10px; padding:10px 12px; border:1px solid var(--border); border-radius:14px; background:var(--surface); }
+.map-controls-group { display:inline-flex; align-items:center; gap:6px; }
+.map-controls-label { font-size:.78rem; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; margin-left:2px; }
+.map-controls-bar .map-zoom-btn { width:36px; height:36px; }
+.map-controls-colorbar { display:inline-flex; align-items:center; gap:8px; font-size:.8rem; font-weight:700; color:var(--text); }
+.map-controls-scale-label { font-size:.72rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.map-controls-colorbar-bar { width:150px; max-width:34vw; height:10px; border-radius:6px; border:1px solid var(--border-strong); }
+.map-controls-hint { margin:0; font-size:.82rem; flex:1 1 220px; }
+/* old overlay controls/colorbar: never show on canvas map */
+.map-canvas-wrap .map-zoom-controls, .map-canvas-wrap .map-colorbar { display:none !important; }
+@media (max-width:760px){ .map-controls-bar{ padding:10px; gap:8px 12px; } .map-controls-bar .map-zoom-btn{ width:44px; height:44px; } .map-controls-hint{ flex-basis:100%; font-size:.8rem; } }
+
+/* Overview: clickable stat cards + insights strip */
+.overview-stat { cursor:pointer; text-align:left; font:inherit; width:100%; }
+.overview-stat:hover { border-color: var(--accent); }
+.overview-stat.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), 0 1px 3px rgba(8,145,178,.12); }
+.overview-stat-delta { font-weight:700; }
+.overview-stat-delta.up { color:#059669; }
+.overview-stat-delta.down { color:#dc2626; }
+.overview-insights { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin:14px 0; }
+.overview-insight { border:1px solid var(--border); border-radius:14px; padding:12px 14px; background:var(--card-gradient); }
+.overview-insight h3 { margin:0 0 4px; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.overview-insight p { margin:0; font-size:.92rem; line-height:1.45; color:var(--text); }
+.overview-insight p strong { font-size:1.05rem; }
+.overview-chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+.overview-chart-card { border:1px solid var(--border); border-radius:14px; padding:12px 12px 6px; background:var(--card-gradient); min-width:0; }
+.overview-chart-card h3 { margin:0 0 2px; font-size:.95rem; }
+.overview-chart-card .muted { font-size:.82rem; }
+@media (max-width:900px){ .overview-chart-grid{ grid-template-columns:1fr; } }

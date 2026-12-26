@@ -451,6 +451,7 @@ export default function MapChart({
   const grad = 'linear-gradient(to top, ' + t.colorscale.map((s) => s[1]).join(', ') + ')';
 
   return (
+    <>
     <div
       ref={wrapRef}
       className="map-wrap map-canvas-wrap"
@@ -466,16 +467,8 @@ export default function MapChart({
       <canvas ref={canvasRef} className="map-canvas" role="img" aria-label={geoms ? 'World map canvas' : 'Loading map'} />
       {!geoms && !geomError ? <div className="map-loading" aria-hidden="true" /> : null}
       {geomError ? <div className="map-loading map-loading-error">Map geometry failed to load. Please refresh the page.</div> : null}
-      <div className="map-colorbar" aria-hidden="true">
-        <span>{formatValue(colorByIso.high, unit, decimals)}</span>
-        <span className="map-colorbar-bar" style={{ background: grad }} />
-        <span>{formatValue(colorByIso.low, unit, decimals)}</span>
-      </div>
-      <div className="map-zoom-controls" role="group" aria-label="Map zoom">
-        <button type="button" className="map-zoom-btn" onClick={() => zoomBy(0.62)} aria-label="Zoom in" title="Zoom in"><PlusIcon size={18} /></button>
-        <button type="button" className="map-zoom-btn" onClick={() => zoomBy(1.6)} aria-label="Zoom out" title="Zoom out (stops at the first view)"><MinusIcon size={18} /></button>
-        <button type="button" className="map-zoom-btn map-zoom-reset" onClick={resetView} aria-label="Reset map view" title={'Reset to ' + region.label + ' view'}><ResetIcon size={17} /></button>
-      </div>
+
+      {/* zoom controls moved below the map (see map-controls-bar in the outer return) */}
       {hoverIso && hoverCountry ? (
         <div className="map-hover-card" ref={hoverCardRef} role="status" aria-label={'Profile for ' + hoverCountry.name}>
           <div className="map-hover-head">
@@ -508,5 +501,22 @@ export default function MapChart({
         </div>
       ) : null}
     </div>
+    <div className="map-controls-bar" aria-label="Map controls">
+      <div className="map-controls-group" role="group" aria-label="Map zoom">
+        <button type="button" className="map-zoom-btn" onClick={() => zoomBy(0.62)} aria-label="Zoom in" title="Zoom in"><PlusIcon size={16} /></button>
+        <button type="button" className="map-zoom-btn" onClick={() => zoomBy(1.6)} aria-label="Zoom out" title="Zoom out (stops at the first view)"><MinusIcon size={16} /></button>
+        <button type="button" className="map-zoom-btn map-zoom-reset" onClick={resetView} aria-label="Reset map view" title={'Reset to ' + region.label + ' view'}><ResetIcon size={16} /></button>
+        <span className="map-controls-label">Zoom</span>
+      </div>
+      <div className="map-controls-colorbar" aria-hidden="true">
+        <span className="map-controls-scale-label">Low</span>
+        <span>{formatValue(colorByIso.low, unit, decimals)}</span>
+        <span className="map-controls-colorbar-bar" style={{ background: grad }} />
+        <span>{formatValue(colorByIso.high, unit, decimals)}</span>
+        <span className="map-controls-scale-label">High</span>
+      </div>
+      <p className="map-controls-hint muted">Tap / click a country to preview \u00b7 double-tap to open its profile \u00b7 drag to pan \u00b7 pinch or scroll to zoom</p>
+    </div>
+    </>
   );
 }
