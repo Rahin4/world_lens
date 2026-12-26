@@ -1,9 +1,11 @@
 # Deploy WorldLens for FREE (no VPS)
 
-Plan: **Frontend -> Cloudflare Pages** (free) · **Backend (FastAPI + DuckDB) -> Render Free** (sleeps when idle, wakes in ~30-60s) · **Warehouse file (~91 MB) -> Backblaze B2 bucket** (downloaded by the backend on startup). Total cost: $0.
+Plan: **Frontend -> Cloudflare Workers static assets** (free) · **Backend (FastAPI + DuckDB) -> Render Free** (sleeps when idle, wakes in ~30-60s) · **Warehouse file (~91 MB) -> Backblaze B2 bucket** (downloaded by the backend on startup). Total cost: $0.
+
+Live: **site** <https://world-lens.rahin4464.workers.dev/> · **API** <https://world-lens.onrender.com> (`/api/health`).
 
 ## 0. Before you start
-- Repo is pushed: https://github.com/Rahin4/world_lens — Render and Pages deploy from it.
+- Repo is pushed: https://github.com/Rahin4/world_lens — Render and Cloudflare Workers build from it on every push to `main`.
 - The warehouse file is git-ignored on purpose (= step 2).
 
 ## 1. Warehouse on Backblaze B2 (free)
@@ -27,22 +29,22 @@ Your bucket: **s3.us-east-005.backblazeb2.com** (endpoint) · private · keep-al
    - root directory: `backend`, plan: Free, health check `/api/health`
 2. Env vars in the Render dashboard:
    - `WORLDLENS_WAREHOUSE_URL` = the B2 presigned/public URL from step 1 (ends with `worldlens.duckdb`)
-   - `WORLDLENS_CORS_ORIGINS` = your Pages origin from step 3, e.g. `https://worldlens.pages.dev`
-3. First deploy may start with 503s until the warehouse downloads — logs should show `[bootstrap] warehouse ready`. Note your backend URL, e.g. `https://worldlens-api.onrender.com`.
+   - `WORLDLENS_CORS_ORIGINS` = your Worker origin from step 3, e.g. `https://world-lens.rahin4464.workers.dev`
+3. First deploy may start with 503s until the warehouse downloads — logs should show `[bootstrap] warehouse ready`. Note your backend URL, e.g. `https://world-lens.onrender.com`.
 
-## 3. Frontend on Cloudflare Pages (free)
-1. Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> Connect to Git -> `Rahin4/world_lens`.
+## 3. Frontend on Cloudflare Workers (free)
+1. Cloudflare dashboard -> Workers & Pages -> Create -> Workers -> Connect to Git -> `Rahin4/world_lens`.
 2. Build settings:
-   - Root directory: `frontend`
-   - Build command: `npm run build`
-   - Output directory: `dist`
-3. Environment variable (Production): `VITE_API_BASE_URL=https://worldlens-api.onrender.com` (no trailing slash).
-4. Deploy. SPA fallback (`frontend/public/_redirects`) makes /compare, /library etc. work on refresh.
-5. Copy your Pages URL (e.g. `https://worldlens.pages.dev`) into Render's `WORLDLENS_CORS_ORIGINS` and redeploy the backend once.
+   - Root directory: repo root
+   - Build command: `npm run build:cf` (installs `frontend/` dependencies, typechecks and builds)
+   - Deploy command: `npx wrangler deploy` (uses `wrangler.jsonc`: static assets from `frontend/dist` with SPA fallback)
+3. API origin is baked into the production bundle at build time by `frontend/.env.production` (`VITE_API_BASE_URL=https://world-lens.onrender.com`, no trailing slash).
+4. Deploy. SPA refresh works through `not_found_handling: "single-page-application"` in `wrangler.jsonc`; long-lived asset caching comes from `frontend/public/_headers`.
+5. Copy your Worker URL (e.g. `https://world-lens.rahin4464.workers.dev`) into Render's `WORLDLENS_CORS_ORIGINS` and redeploy the backend once.
 
 ## 4. Verify
-- `https://<your-pages>.pages.dev` loads, map renders (first load may take ~1 min while Render wakes).
-- `https://worldlens-api.onrender.com/api/health` -> `{"status":"ok"}`
+- `https://world-lens.rahin4464.workers.dev` loads, map renders (first load may take ~1 min while Render wakes).
+- `https://world-lens.onrender.com/api/health` -> `{"status":"ok"}`
 - Browser console: no CORS errors.
 
 ## Notes / free-tier limits

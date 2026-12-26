@@ -66,10 +66,10 @@ Endpoints: `/api/v1/catalog/{indicators,countries,sources}`, `/map/{indicator}`,
 
 | # | Step | Status | Notes |
 | --- | --- | --- | --- |
-| 4.1 | CI workflow | done | `.github/workflows/ci.yml`: ruff + pytest (backend), npm build (frontend). Not run on GitHub yet |
+| 4.1 | CI workflow | done | `.github/workflows/ci.yml`: ruff + pytest (backend), npm build (frontend). Passing on GitHub; added `pythonpath = ["."]` to pytest config so `uv run pytest` finds `app` on Linux runners |
 | 4.2 | Scheduled refresh with validation guard | done | `.github/workflows/refresh.yml`: monthly + manual; sync fails -> job stops before build and artifact upload |
 | 4.3 | Container files | done | `Dockerfile` (multi-stage, serves `frontend/dist` from FastAPI), `docker-compose.yml` (mounts `./data` at `/data`). Docker is not installed on this machine, so the image was not built |
-| 4.4 | Deploy to a static host / server and add deploy step | todo | Needs the hosting choice and domain (open question 1). The FastAPI app serves the built SPA and API from one process |
+| 4.4 | Deploy to a static host / server and add deploy step | done | Live: site https://world-lens.rahin4464.workers.dev (Cloudflare Workers static assets, built from `main` using `wrangler.jsonc`; `frontend/.env.production` bakes the Render API origin; `_headers` caches assets) and API https://world-lens.onrender.com (Render Free, warehouse downloaded from B2 on boot). Verified live: 105 indicators / 8 topics / 3 sources, map 198 economies for 2025, series/compare/groups/rankings/search, 404s, CSV export with source + license columns, Parquet export, CORS for the Worker origin, cache headers (API 10 min, hashed assets 1 year immutable, geo 30 days), SPA deep links return 200 |
 
 ## How to run locally
 
@@ -110,7 +110,7 @@ cartesian chart 450 KB gzip lazy).
 
 ## Open questions from the plan (unchanged)
 
-1. Hosting choice and domain name (needed for Phase 4.4).
+1. ~~Hosting choice and domain name (needed for Phase 4.4).~~ Resolved: Cloudflare Workers (site) + Render Free (API), on `workers.dev` / `onrender.com`; no custom domain yet.
 2. Whether to hide small territories and `ANT` from lists. Currently all 235 economies with data are shown.
 3. Translations: English only in v1.
 4. Refresh schedule: monthly CI schedule is set; adjust if needed.
