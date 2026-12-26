@@ -3697,3 +3697,6 @@ a:focus-visible {
 /* Kill expensive backdrop blurs page-wide: biggest non-map jank source. */
 .topbar, .explore-toolbar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 @media (prefers-reduced-motion: reduce) { .hero-globe-ring, .hero-satellite, .live-dot { animation: none !important; } }
+
+.bars-selected-hint { margin: 6px 2px 0; font-size: 0.85rem; color: var(--muted); }
+.bars-selected-hint strong { color: var(--text); }

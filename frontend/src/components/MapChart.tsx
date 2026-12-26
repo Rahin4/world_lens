@@ -157,6 +157,7 @@ export default function MapChart({
   const suppressClickRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const pendingHitRef = useRef(false);
+  const lastTapRef = useRef<{ iso: string; time: number } | null>(null);
 
   const colorByIso = useMemo(() => {
     const sorted = values.map((v) => v.value).sort((a, b) => a - b);
@@ -400,12 +401,15 @@ export default function MapChart({
   };
 
   const endPointer = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const wasPinch = pinchRef.current != null;
     pointersRef.current.delete(e.pointerId);
     if (pointersRef.current.size < 2) pinchRef.current = null;
     const drag = dragRef.current;
     if (drag && drag.id === e.pointerId) {
       dragRef.current = null;
       if (drag.moved) window.setTimeout(() => { suppressClickRef.current = false; }, 150);
+    } else if (wasPinch) {
+      window.setTimeout(() => { suppressClickRef.current = false; }, 200);
     }
   };
 
@@ -417,12 +421,23 @@ export default function MapChart({
 
   const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (suppressClickRef.current) return;
+    if ((e.target as HTMLElement).closest('.map-zoom-btn')) return;
     const g = geomRef.current; if (!g) return;
     const rect = wrapRef.current ? wrapRef.current.getBoundingClientRect() : null;
     if (!rect) return;
+    lastPointerRef.current = { x: e.clientX, y: e.clientY };
     const ll = pixelToLonLat(e.clientX - rect.left, e.clientY - rect.top, sizeRef.current.w, sizeRef.current.h);
     const iso = hitTest(g, ll[0], ll[1]);
-    if (iso) onSelectCountry(iso);
+    if (!iso) { setHoverIso(null); lastTapRef.current = null; return; }
+    const now = Date.now();
+    const last = lastTapRef.current;
+    if (last && last.iso === iso && now - last.time < 400) {
+      lastTapRef.current = null;
+      onSelectCountry(iso); // double-click / double-tap: open the country page
+      return;
+    }
+    lastTapRef.current = { iso, time: now };
+    setHoverIso(iso); // single click/tap: just show (pin) the HD profile card
   };
 
   if (!values.length) {
@@ -488,7 +503,7 @@ export default function MapChart({
           )}
           <p className="map-hover-foot">
             <span>{sourceName}</span>
-            <span className="map-hover-open">Click for full profile \u2192</span>
+            <span className="map-hover-open">Double-click for full profile \u2192</span>
           </p>
         </div>
       ) : null}

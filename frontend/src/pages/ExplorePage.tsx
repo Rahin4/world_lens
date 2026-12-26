@@ -583,7 +583,7 @@ export default function ExplorePage() {
               <p className="chart-note muted">
                 Grey land = no data for the selected year. Drag to move. Zoom out stops at the first view. Pick a map
                 region above to focus on that part of the world over time. Small states may not be drawn at this map
-                scale; use the table.<span className="no-print"> Click a country to open its profile.</span>
+                scale; use the table.<span className="no-print"> Double-click / double-tap a country to open its profile.</span>
               </p>
               <details className="glossary">
                 <summary>What the words on this graph mean</summary>
@@ -773,7 +773,7 @@ export default function ExplorePage() {
                   <p className="chart-note muted print-only">
                     This PDF shows the top 25 economies. Open the page or download the CSV file for the full ranking.
                   </p>
-                  <p className="chart-note muted no-print">Click a bar to open the country profile.</p>
+                  <p className="chart-note muted no-print">Click a bar to select it. Double-click / double-tap a bar to open the country profile.</p>
                   <h3 className="chart-subtitle">Full ranking</h3>
                   <div className="table-scroll">
                     <table className="data-table">
