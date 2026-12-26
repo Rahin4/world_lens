@@ -760,7 +760,7 @@ export default function ExplorePage() {
                   <dt>Source</dt>
                   <dd>
                     {indicator.source.homepage ? (
-                      <a href={indicator.source.homepage} target="_blank" rel="noreferrer">
+                      <a href={indicator.source.homepage} target="_blank" rel="noopener noreferrer">
                         {indicator.source.name}
                       </a>
                     ) : (

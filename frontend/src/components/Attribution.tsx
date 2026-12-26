@@ -6,7 +6,7 @@ export function Attribution({ source, prefix = 'Source' }: { source: SourceRef; 
     <p className="attribution">
       {prefix}:{' '}
       {source.homepage ? (
-        <a href={source.homepage} target="_blank" rel="noreferrer">
+        <a href={source.homepage} target="_blank" rel="noopener noreferrer">
           {source.name}
         </a>
       ) : (
@@ -14,7 +14,7 @@ export function Attribution({ source, prefix = 'Source' }: { source: SourceRef; 
       )}
       . {source.attribution_text}{' '}
       {source.terms_url ? (
-        <a href={source.terms_url} target="_blank" rel="noreferrer">
+        <a href={source.terms_url} target="_blank" rel="noopener noreferrer">
           License terms
         </a>
       ) : null}

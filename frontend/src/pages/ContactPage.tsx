@@ -35,7 +35,7 @@ export default function ContactPage() {
             <MailIcon />
             {EMAIL}
           </a>
-          <a className="btn contact-btn-ghost" href={GITHUB} target="_blank" rel="noreferrer">
+          <a className="btn contact-btn-ghost" href={GITHUB} target="_blank" rel="noopener noreferrer">
             <CodeIcon />
             rahin4.github.io
           </a>
@@ -64,7 +64,7 @@ export default function ContactPage() {
             <div>
               <dt>GitHub</dt>
               <dd>
-                <a href={GITHUB} target="_blank" rel="noreferrer">
+                <a href={GITHUB} target="_blank" rel="noopener noreferrer">
                   rahin4.github.io
                 </a>
               </dd>

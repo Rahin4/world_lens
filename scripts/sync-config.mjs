@@ -34,7 +34,7 @@ const proxyConfig = {
   vars: {
     API_ORIGIN: apiOrigin,
     CORS_ORIGINS: corsOrigins,
-    CORS_ORIGIN_REGEX: `https://([a-z0-9-]+\\.)?${escapeRegex(siteHost)}`,
+    CORS_ORIGIN_REGEX: '^https://([a-z0-9-]+\\.)?' + escapeRegex(siteHost) + '$',
   },
   // Every 5 minutes: keeps the Render free API awake so it does not sleep and
   // re-download the warehouse from B2 on the next visitor's request.
@@ -44,5 +44,5 @@ const proxyConfig = {
 const out = resolve(root, 'api-proxy/wrangler.jsonc');
 const body = JSON.stringify(proxyConfig, null, 2) + '\n';
 writeFileSync(out, body);
-console.log(`[sync-config] wrote ${out}`);
-console.log(`[sync-config] site=${siteUrl} api=${apiProxy} origin=${apiOrigin}`);
+console.log('[sync-config] wrote ' + out);
+console.log('[sync-config] site=' + siteUrl + ' api=' + apiProxy + ' origin=' + apiOrigin);

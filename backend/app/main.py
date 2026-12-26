@@ -124,7 +124,7 @@ def _cors_origin_regex() -> str:
     """Allow the site origin and its Cloudflare Pages preview subdomains."""
     site = str(_site_config().get("site_url", "https://worldlens-37m.pages.dev")).strip()
     host = urlsplit(site).netloc or "worldlens-37m.pages.dev"
-    return rf"https://([a-z0-9-]+\.)?{re.escape(host)}"
+    return rf"^https://([a-z0-9-]+\.)?{re.escape(host)}$"
 
 
 # Preview deployments of the Pages project, e.g. https://7c82cf05.worldlens-37m.pages.dev
@@ -140,6 +140,20 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+
+
+@app.middleware("http")
+async def _security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Content-Security-Policy", "default-src 'none'; sandbox")
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "cross-origin")
+    return response
 
 
 @app.get("/api/health", include_in_schema=False)

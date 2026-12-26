@@ -120,11 +120,16 @@ export default {
     }
 
     if (!isCacheable(request, url)) {
-      // Pass through with the browser's headers (Origin, Range, etc.) so
-      // Render answers directly for downloads, health and docs.
+      // Bypass path (downloads, health, docs): forward only an allow-list of
+      // safe headers. Forwarding arbitrary client headers (e.g. Cookie,
+      // Authorization) to the origin would be an odd and risky behaviour
+      // for a public read-only API that never uses credentials.
       const target = String(env.API_ORIGIN).replace(/\/+$/, '') + url.pathname + url.search;
-      const headers = new Headers(request.headers);
-      headers.delete('host');
+      const headers = new Headers();
+      for (const name of ['accept', 'accept-language', 'range', 'if-none-match', 'if-modified-since']) {
+        const value = request.headers.get(name);
+        if (value) headers.set(name, value);
+      }
       const response = await fetch(target, {
         method: request.method,
         headers,

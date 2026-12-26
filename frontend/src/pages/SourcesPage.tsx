@@ -37,7 +37,7 @@ export default function SourcesPage() {
               <header>
                 <h3>
                   {source.homepage ? (
-                    <a href={source.homepage} target="_blank" rel="noreferrer">
+                    <a href={source.homepage} target="_blank" rel="noopener noreferrer">
                       {source.name}
                     </a>
                   ) : (
@@ -52,7 +52,7 @@ export default function SourcesPage() {
                   <dt>Data</dt>
                   <dd>
                     {source.data_url ? (
-                      <a href={source.data_url} target="_blank" rel="noreferrer">
+                      <a href={source.data_url} target="_blank" rel="noopener noreferrer">
                         {source.data_url}
                       </a>
                     ) : (
@@ -64,7 +64,7 @@ export default function SourcesPage() {
                   <div>
                     <dt>License terms</dt>
                     <dd>
-                      <a href={source.terms_url} target="_blank" rel="noreferrer">
+                      <a href={source.terms_url} target="_blank" rel="noopener noreferrer">
                         {source.terms_url}
                       </a>
                     </dd>
