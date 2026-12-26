@@ -3,6 +3,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { SearchBox } from './SearchBox';
 import { Logo } from './Logo';
 import { useTheme } from '../lib/theme-context';
+import { API_BASE, apiUrl } from '../api/client';
 
 export function Layout({ children }: { children: ReactNode }) {
   const { isDark, toggle } = useTheme();
@@ -70,8 +71,9 @@ export function Layout({ children }: { children: ReactNode }) {
           </nav>
           <div className="footer-col">
             <h3>Data &amp; developers</h3>
-            <a href="/docs" target="_blank" rel="noreferrer">API documentation</a>
-            <a href="/api/v1/health" target="_blank" rel="noreferrer">Data status (JSON)</a>
+            {/* API links point at the API host when the site and API are deployed apart. */}
+            <a href={`${API_BASE}/docs`} target="_blank" rel="noreferrer">API documentation</a>
+            <a href={apiUrl('/health')} target="_blank" rel="noreferrer">Data status (JSON)</a>
             <a href="https://rahin4.github.io/" target="_blank" rel="noreferrer">GitHub — rahin4.github.io</a>
             <Link to="/sources">Attribution &amp; licenses (CC BY 4.0)</Link>
           </div>

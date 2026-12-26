@@ -184,8 +184,8 @@ export class ApiError extends Error {
   }
 }
 
-/** API base: empty = same origin (dev proxy / single-server). Set VITE_API_BASE_URL on Cloudflare Pages, e.g. https://worldlens-api.onrender.com */
-const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+/** API base: empty = same origin (dev proxy / single-server). Set VITE_API_BASE_URL when the API runs on another host, e.g. https://world-lens.onrender.com */
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
 
 export function apiUrl(path: string, params?: QueryParams): string {
   const search = new URLSearchParams();
